@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Duelo de océanos — Sonnet 5.5 vs Gemini 4 Hydrogen</title>
+<title>Duelo de océanos — Sonnet 5.6 vs Sonnet 5.5 vs Gemini 4 Hydrogen</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -30,13 +30,19 @@
   h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .12em; color: #93aebd; margin: 0 0 10px; }
   ul { margin: 0; padding-left: 18px; } li { margin: 5px 0; font-size: 14.5px; }
   footer { margin-top: 22px; font-size: 13px; color: #5f7684; }
+  .scroll { overflow-x: auto; margin: 0 0 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { padding: 5px 8px; border-bottom: 1px solid #1d3d4e; text-align: center; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: #93aebd; font-weight: 600; }
+  .note { margin: 10px 0 0; font-size: 13.5px; color: #93aebd; }
   code { background: #0f2530; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Duelo de océanos</h1>
-  <p class="sub">Mismo encargo, dos modelos, juez ciego. Escena 3D de océano con Three.js: olas con físicas, pato de goma que flota, se arrastra y reacciona al cursor, controles de viento y oleaje, cámara orbitable y móvil.</p>
+  <p class="sub">Mismo encargo, tres modelos, juez ciego. Escena 3D de océano con Three.js: olas con físicas, pato de goma que flota, se arrastra y reacciona al cursor, controles de viento y oleaje, cámara orbitable y móvil.</p>
 
   <div class="cards">
     <a class="card" href="a/">
@@ -49,19 +55,45 @@
       <div class="name">Gemini 4 Hydrogen (high)</div>
       <div class="meta">69 KB · 5 deslizadores · Gerstner + cuerpo flotante</div>
     </a>
+    <a class="card" href="c/">
+      <div class="tag">Reto C · Segunda ronda</div>
+      <div class="name">Claude Sonnet 5.6</div>
+      <div class="meta">77 KB · Gerstner por espectro · pan, graznidos, temporal</div>
+    </a>
   </div>
 
   <div class="verdict">
-    <h2>Veredicto ciego</h2>
+    <h2>Segunda ronda · veredicto ciego</h2>
+    <p style="margin:0 0 10px"><strong>Gana C (Sonnet 5.6)</strong> · 44 / 50 frente a 30 / 50 de B (Hydrogen) y 20 / 50 de A (Sonnet 5.5).</p>
+    <div class="scroll">
+      <table>
+        <tr><th>Criterio</th><th>C · 5.6</th><th>B · Hydrogen</th><th>A · 5.5</th></tr>
+        <tr><td>Cumplimiento</td><td>9</td><td>7</td><td>3</td></tr>
+        <tr><td>Creatividad</td><td>9</td><td>6</td><td>5</td></tr>
+        <tr><td>Calidad visual</td><td>9</td><td>7</td><td>5</td></tr>
+        <tr><td>Física e interacción</td><td>9</td><td>4</td><td>2</td></tr>
+        <tr><td>Código y rendimiento</td><td>8</td><td>6</td><td>5</td></tr>
+      </table>
+    </div>
+    <ul>
+      <li>Sonnet 5.6: el pato flota estable incluso al máximo, mira el cursor, se asusta y come pan. Es la más pesada de las tres y, en móvil, su panel abierto tapa el 56 % de la pantalla.</li>
+      <li>Hydrogen: el arrastre es muy preciso, pero el pato rebota y sale volando sin que nadie lo toque.</li>
+      <li>Sonnet 5.5: el pato vuelca a los pocos segundos y se queda bajo el agua. El par que debía enderezarlo tiene el signo invertido.</li>
+    </ul>
+  </div>
+
+  <div class="verdict">
+    <h2>Primera ronda · Sonnet 5.5 vs Hydrogen</h2>
     <p style="margin:0 0 10px"><strong>Gana A (Sonnet)</strong> · 33 / 50 frente a 32 / 50 de B (Hydrogen). Un punto.</p>
     <ul>
       <li>Sonnet: océano con cielo y nubes compartidos en el shader, IBL en tiempo real y un motor de flotación serio (Euler con término giroscópico, 8 puntos de flotación, subpasos a 120 Hz, colisiones, cero alocaciones por frame).</li>
       <li>Hydrogen: código mucho más legible y ondas concéntricas interactivas, pero su pato aparece volcado o hundido, las salpicaduras se dibujan como cuadrados blancos y el panel tapa un tercio de pantalla en móvil.</li>
       <li>Empate en cumplimiento (6/6) y creatividad (8/8). Ninguna deja el pato bien encuadrado al arrancar.</li>
     </ul>
+    <p class="note">Corrección: la segunda ronda, probando las entregas en ejecución, encontró el fallo de flotación de A que aquí no se detectó.</p>
   </div>
 
-  <footer>Ambas son un único <code>index.html</code> con Three.js por import map desde CDN. Funcionan en móvil. Capturas hechas sin GPU, así que se ven más bastas de lo que son.</footer>
+  <footer>En la segunda ronda el juez fue también Sonnet 5.6 (posible sesgo a su favor) y C se hizo de una sola pasada, sin probarla, con el encargo reconstruido a partir del resumen de arriba. Las tres son un único <code>index.html</code> con Three.js por import map desde CDN. Funcionan en móvil. Capturas hechas sin GPU, así que se ven más bastas de lo que son.</footer>
 </main>
 </body>
 </html>

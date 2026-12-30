@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2c40">
+<title>Pato a la deriva</title>
+<style>
+  :root {
+    --tinta: 6 26 38;
+    --texto: #f3f8f9;
+    --tenue: #b4cbd3;
+    --pato: #ffc72c;
+    --radio: 18px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #0b2c40; }
+  body {
+    font: 500 14px/1.4 ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
+    color: var(--texto);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas#mar { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: default; outline: none; }
+  canvas#mar.agarrable { cursor: grab; }
+  canvas#mar.agarrando { cursor: grabbing; }
+
+  .parte {
+    position: fixed; pointer-events: none;
+    top: calc(18px + env(safe-area-inset-top)); left: calc(20px + env(safe-area-inset-left));
+    text-shadow: 0 1px 12px rgb(var(--tinta) / .65);
+  }
+  .parte h1 { font-size: 21px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; }
+  .parte p { margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+  .panel {
+    position: fixed; z-index: 2;
+    top: calc(16px + env(safe-area-inset-top)); right: calc(16px + env(safe-area-inset-right));
+    width: 296px; max-height: calc(100dvh - 32px);
+    display: flex; flex-direction: column;
+    background: rgb(var(--tinta) / .62);
+    -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3);
+    border-radius: var(--radio);
+    box-shadow: 0 12px 40px rgb(0 0 0 / .28);
+    overflow: hidden;
+  }
+  .estados { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; border-radius: 11px; }
+  .estados button { min-height: 44px; font-size: 13px; font-weight: 650; color: var(--tenue); transition: background .2s, color .2s; }
+  .estados button:hover { background: rgb(255 255 255 / .09); color: var(--texto); }
+  .estados button[aria-pressed="true"] { background: var(--pato); color: #2b1e00; }
+  :focus-visible { outline: 2px solid var(--pato); outline-offset: 2px; }
+
+  .cuerpo { overflow-y: auto; padding: 2px 16px 10px; overscroll-behavior: contain; }
+  .panel.plegado .cuerpo { display: none; }
+  fieldset { border: 0; padding: 0 0 8px; min-width: 0; }
+  legend { padding: 8px 0 2px; font-size: 15px; font-weight: 750; }
+  .fila { display: grid; grid-template-columns: 1fr auto; align-items: center; padding-top: 5px; }
+  .fila label { color: var(--tenue); }
+  .fila output { font-variant-numeric: tabular-nums; font-weight: 650; display: inline-flex; gap: 7px; align-items: center; }
+  .fila output svg { width: 17px; height: 17px; }
+  .fila input { grid-column: 1 / -1; }
+
+  input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; background: none; cursor: pointer; --p: 50%; touch-action: pan-y; }
+  input[type="range"]::-webkit-slider-runnable-track { height: 5px; border-radius: 5px; background: linear-gradient(90deg, var(--pato) var(--p), rgb(255 255 255 / .2) var(--p)); }
+  input[type="range"]::-moz-range-track { height: 5px; border-radius: 5px; background: rgb(255 255 255 / .2); }
+  input[type="range"]::-moz-range-progress { height: 5px; border-radius: 5px; background: var(--pato); }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7.5px; border-radius: 50%; background: #fff; box-shadow: 0 2px 7px rgb(0 0 0 / .4); }
+  input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 2px 7px rgb(0 0 0 / .4); }
+
+  .acciones { display: flex; gap: 4px; padding: 6px 8px 8px; }
+  .acciones button { flex: 1; min-height: 44px; font-size: 13px; background: rgb(255 255 255 / .08); transition: background .2s; }
+  .acciones button:hover { background: rgb(255 255 255 / .16); }
+  .acciones button[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--pato); }
+
+  .pista {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    width: max-content; max-width: min(560px, calc(100vw - 32px)); padding: 11px 18px;
+    background: rgb(var(--tinta) / .62); border-radius: 15px; text-align: center; text-wrap: balance;
+    pointer-events: none; transition: opacity .7s; z-index: 1;
+  }
+  .oculto { opacity: 0; }
+
+  .aviso { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; font-size: 17px; background: #0b2c40; z-index: 5; transition: opacity .8s; }
+  .aviso.oculto { pointer-events: none; }
+
+  @media (max-width: 700px) {
+    .panel { top: auto; left: 10px; right: 10px; width: auto; bottom: calc(10px + env(safe-area-inset-bottom)); max-height: 58dvh; }
+    .pista { bottom: calc(138px + env(safe-area-inset-bottom)); font-size: 13px; }
+    .parte h1 { font-size: 18px; }
+    .parte p { font-size: 13px; }
+  }
+  @media (max-height: 460px) { .panel { width: 280px; max-height: calc(100dvh - 20px); top: 10px; bottom: auto; left: auto; } .pista { bottom: 14px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="mar" tabindex="0" aria-label="Océano en 3D con un pato de goma flotando. Pulsa espacio para que el pato grazne."></canvas>
+
+<header class="parte">
+  <h1>Pato a la deriva</h1>
+  <p id="parte-mar"></p>
+  <p id="parte-migas" hidden></p>
+</header>
+
+<section class="panel" id="panel" aria-label="Controles del mar">
+  <div class="estados" role="group" aria-label="Estado del mar">
+    <button type="button" data-estado="calma">Calma</button>
+    <button type="button" data-estado="brisa">Brisa</button>
+    <button type="button" data-estado="marejada">Marejada</button>
+    <button type="button" data-estado="temporal">Temporal</button>
+  </div>
+  <div class="cuerpo" id="cuerpo-panel">
+    <fieldset>
+      <legend>Viento</legend>
+      <div class="fila"><label for="viento">Velocidad</label><output id="viento-v"></output>
+        <input type="range" id="viento" min="0" max="25" step="0.5"></div>
+      <div class="fila"><label for="rumboViento">Viene del</label><output><span id="rumboViento-v"></span><svg id="flecha-viento" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5 16 17l-6-3.4L4 17z" fill="#ffc72c"/></svg></output>
+        <input type="range" id="rumboViento" min="0" max="359" step="1"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Oleaje de fondo</legend>
+      <div class="fila"><label for="altura">Altura</label><output id="altura-v"></output>
+        <input type="range" id="altura" min="0" max="3.5" step="0.05"></div>
+      <div class="fila"><label for="periodo">Periodo</label><output id="periodo-v"></output>
+        <input type="range" id="periodo" min="3.5" max="10" step="0.1"></div>
+      <div class="fila"><label for="rumboOlas">Viene del</label><output><span id="rumboOlas-v"></span><svg id="flecha-olas" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5 16 17l-6-3.4L4 17z" fill="#8fdcea"/></svg></output>
+        <input type="range" id="rumboOlas" min="0" max="359" step="1"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Luz</legend>
+      <div class="fila"><label for="hora">Hora</label><output id="hora-v"></output>
+        <input type="range" id="hora" min="0" max="24" step="0.05"></div>
+    </fieldset>
+  </div>
+  <div class="acciones">
+    <button type="button" id="b-tiempo" aria-pressed="false" title="Hace avanzar el día">Pasar el día</button>
+    <button type="button" id="b-sonido" aria-pressed="true">Sonido</button>
+    <button type="button" id="b-pato" title="Vuelve a dejar caer el pato">Soltar pato</button>
+    <button type="button" id="b-panel" aria-expanded="true" aria-controls="cuerpo-panel">Ocultar</button>
+  </div>
+</section>
+
+<div class="pista oculto" id="pista">Arrastra el pato para levantarlo, hundirlo o lanzarlo. Toca el agua para echarle una miga. Arrastra el mar para girar la cámara.</div>
+<div class="aviso" id="aviso" role="status">Inflando el pato…</div>
+<noscript><div class="aviso">Esta escena necesita JavaScript.</div></noscript>
+
+<script type="module" onerror="document.getElementById('aviso').textContent='No se ha podido descargar Three.js. Comprueba la conexión y recarga la página.'">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ════════════════════════════════════════════════════════════════════════
+   0. Utilidades y ajustes
+   Unidades: metros y segundos. La densidad del agua vale 1 (t/m³), así que
+   masas y fuerzas van en toneladas y kN. Norte = −Z, este = +X.
+   ════════════════════════════════════════════════════════════════════════ */
+const G = 9.81, TAU = Math.PI * 2;
+const V3 = THREE.Vector3;
+const $ = (id) => document.getElementById(id);
+const acotar = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const mezclar = (a, b, t) => a + (b - a) * t;
+const suave = (a, b, x) => { const t = acotar((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const amortiguar = (ritmo, dt) => 1 - Math.exp(-ritmo * dt);
+const azar = (a, b) => a + Math.random() * (b - a);
+const girar = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+const esMovil = matchMedia('(pointer: coarse)').matches;
+
+const ESTADOS = {
+  calma:    { viento: 2,   altura: 0.25, periodo: 6 },
+  brisa:    { viento: 7,   altura: 0.6,  periodo: 6.5 },
+  marejada: { viento: 12,  altura: 1.3,  periodo: 7.5 },
+  temporal: { viento: 22,  altura: 2.6,  periodo: 9 },
+};
+const ajustes = { ...ESTADOS.brisa, rumboViento: 286, rumboOlas: 320, hora: 17.1, pasaTiempo: false, sonido: true };
+
+/** Vector unitario (x, z) hacia el que avanza algo que «viene de» un rumbo en grados. */
+const haciaDonde = (grados) => { const r = grados * Math.PI / 180; return [-Math.sin(r), Math.cos(r)]; };
+
+/* ════════════════════════════════════════════════════════════════════════
+   1. Mar: suma de ondas de Gerstner
+   El mar de viento sale de un espectro JONSWAP con 20 km de fetch; el mar de
+   fondo son cuatro trenes largos independientes. Todas cumplen la dispersión
+   de aguas profundas ω² = g·k. Las mismas ondas se evalúan en la GPU (imagen)
+   y aquí (física), así que el pato flota sobre lo que se ve.
+   ════════════════════════════════════════════════════════════════════════ */
+const N_VIENTO = 16, N_FONDO = 4, N_ONDAS = N_VIENTO + N_FONDO;
+
+class Mar {
+  constructor(estela) {
+    this.estela = estela;
+    this.ondas = Array.from({ length: N_ONDAS }, (_, i) => ({
+      dx: 1, dz: 0, ang: 0, k: 1, w: 1, amp: 0, q: 0, fase: (i * 2.399963) % TAU, meta: { ang: 0, k: 1, amp: 0 },
+    }));
+    this.picado = 1;
+    this.alturaSignificativa = 0;
+    this._tmp = Mar.nuevaMuestra();
+  }
+
+  static nuevaMuestra() { return { ox: 0, oz: 0, y: 0, px: 0, pz: 0, vx: 0, vy: 0, vz: 0 }; }
+
+  static amplitudViento(w, dw, U) {
+    if (U < 0.3) return 0;
+    const fetch = 20000;
+    const wp = 22 * Math.cbrt(G * G / (U * fetch));
+    const alfa = 0.076 * Math.pow(U * U / (fetch * G), 0.22);
+    const pico = Math.pow(2.2, Math.exp(-((w - wp) ** 2) / (2 * (0.16 * wp) ** 2)));
+    const S = alfa * G * G / w ** 5 * Math.exp(-1.25 * (wp / w) ** 4) * pico;
+    return Math.sqrt(2 * S * dw);
+  }
+
+  /** Fija el objetivo de cada onda. El mar evoluciona hacia él en avanzar(). */
+  configurar(a, inmediato = false) {
+    const [vx, vz] = haciaDonde(a.rumboViento), angV = Math.atan2(vz, vx);
+    const [fx, fz] = haciaDonde(a.rumboOlas), angF = Math.atan2(fz, fx);
+    const w0 = 1.05, w1 = 7.0, razon = Math.pow(w1 / w0, 1 / (N_VIENTO - 1));
+
+    for (let i = 0; i < N_VIENTO; i++) {
+      const w = w0 * razon ** i;
+      // Las ondas cortas se abren más en abanico que las largas.
+      const abanico = mezclar(0.4, 1.05, i / (N_VIENTO - 1));
+      const m = this.ondas[i].meta;
+      m.ang = angV + (((i * 0.6180339 + 0.31) % 1) * 2 - 1) * abanico;
+      m.k = w * w / G;
+      m.amp = Mar.amplitudViento(w, w * (razon - 1 / razon) / 2, a.viento);
+    }
+
+    const pesos = [0.5, 1, 0.7, 0.42], largos = [1.27, 1, 0.81, 0.63], desvios = [-0.13, 0.05, 0.2, -0.27];
+    const norma = Math.sqrt(pesos.reduce((s, p) => s + p * p / 2, 0));
+    const L = G * a.periodo ** 2 / TAU;
+    for (let i = 0; i < N_FONDO; i++) {
+      const m = this.ondas[N_VIENTO + i].meta;
+      m.ang = angF + desvios[i];
+      m.k = TAU / (L * largos[i]);
+      m.amp = a.altura / 4 * pesos[i] / norma;
+    }
+    if (inmediato) for (const o of this.ondas) { this._adoptar(o); o.amp = o.meta.amp; }
+  }
+
+  _adoptar(o) {
+    o.ang = o.meta.ang; o.k = o.meta.k; o.w = Math.sqrt(G * o.k);
+    o.dx = Math.cos(o.ang); o.dz = Math.sin(o.ang);
+  }
+
+  /**
+   * Avanza fases y amplitudes. Girar una onda ya crecida haría barrer sus crestas
+   * por todo el mar, así que primero se apaga, cambia de rumbo y vuelve a crecer.
+   */
+  avanzar(dt) {
+    let pendienteTotal = 0, m0 = 0;
+    for (const o of this.ondas) {
+      const cambia = Math.abs(girar(o.meta.ang - o.ang)) > 0.035 || Math.abs(o.meta.k / o.k - 1) > 0.025;
+      o.amp += ((cambia ? 0 : o.meta.amp) - o.amp) * amortiguar(cambia ? 2.6 : 1.1, dt);
+      if (cambia && o.amp < 0.05 * o.meta.amp + 0.0008) this._adoptar(o);
+      o.fase = (o.fase + o.w * dt) % TAU;
+      pendienteTotal += o.k * o.amp;
+      m0 += o.amp * o.amp / 2;
+    }
+    // Limita el desplazamiento horizontal para que ninguna cresta forme un bucle.
+    this.picado = Math.min(1, 0.95 / Math.max(pendienteTotal, 1e-4));
+    for (const o of this.ondas) o.q = o.amp * this.picado;
+    this.alturaSignificativa = 4 * Math.sqrt(m0);
+  }
+
+  /**
+   * Superficie en el punto (x, z) del mundo: altura, pendiente y velocidad del agua.
+   * Gerstner desplaza los puntos en horizontal, así que se busca por punto fijo qué
+   * partícula ha acabado en (x, z); `m` guarda el desplazamiento como semilla.
+   */
+  muestrear(x, z, m, iteraciones = 2) {
+    const ondas = this.ondas;
+    let ox = m.ox, oz = m.oz;
+    for (let it = 0; it < iteraciones; it++) {
+      const gx = x - ox, gz = z - oz;
+      ox = 0; oz = 0;
+      for (let i = 0; i < N_ONDAS; i++) {
+        const o = ondas[i], s = o.q * Math.sin(o.k * (o.dx * gx + o.dz * gz) - o.fase);
+        ox -= o.dx * s; oz -= o.dz * s;
+      }
+    }
+    m.ox = ox; m.oz = oz;
+    const gx = x - ox, gz = z - oz;
+    let y = 0, px = 0, pz = 0, vx = 0, vy = 0, vz = 0;
+    for (let i = 0; i < N_ONDAS; i++) {
+      const o = ondas[i], th = o.k * (o.dx * gx + o.dz * gz) - o.fase;
+      const s = Math.sin(th), c = Math.cos(th), ka = o.k * o.amp * s, uh = o.q * o.w * c;
+      y += o.amp * c;
+      px -= o.dx * ka; pz -= o.dz * ka;
+      vx += o.dx * uh; vz += o.dz * uh; vy += o.amp * o.w * s;
+    }
+    const e = this.estela.leer(x, z);
+    m.y = y + e.h; m.px = px + e.px; m.pz = pz + e.pz;
+    m.vx = vx; m.vy = vy + e.v; m.vz = vz;
+    return m;
+  }
+
+  altura(x, z) { this._tmp.ox = this._tmp.oz = 0; return this.muestrear(x, z, this._tmp, 4).y; }
+
+  /** Corte de un rayo con el agua, o null si apunta al cielo. */
+  cortar(rayo, destino) {
+    if (rayo.direction.y > -0.015) return null;
+    let nivel = 0;
+    for (let i = 0; i < 4; i++) {
+      const t = (nivel - rayo.origin.y) / rayo.direction.y;
+      if (t < 0 || t > 400) return null;
+      rayo.at(t, destino);
+      nivel = this.altura(destino.x, destino.z);
+    }
+    return destino;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   2. Estela: ecuación de ondas en una rejilla que acompaña al pato
+   Los cuerpos desplazan agua (lo que se hunde empuja la superficie), el cursor
+   la remueve y las salpicaduras la golpean. Se suma al oleaje en la imagen y
+   también en la física.
+   ════════════════════════════════════════════════════════════════════════ */
+class Estela {
+  constructor(n = 128, lado = 20.48) {
+    this.n = n; this.lado = lado; this.dx = lado / n; this.c = 2.4;
+    const nuevo = () => new Float32Array(n * n);
+    this.h = nuevo(); this.v = nuevo(); this.espuma = nuevo();
+    this.hundido = nuevo(); this.hundidoAntes = nuevo(); this.aux = nuevo(); this.orilla = nuevo();
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const d = Math.min(i, j, n - 1 - i, n - 1 - j);
+      this.orilla[j * n + i] = d < 1 ? 0 : mezclar(0.86, 1, suave(0, 14, d)); // absorbe en el borde
+    }
+    this.i0 = -n / 2; this.j0 = -n / 2;
+    this.datos = new Uint16Array(n * n * 2);
+    this.textura = new THREE.DataTexture(this.datos, n, n, THREE.RGFormat, THREE.HalfFloatType);
+    this.textura.minFilter = this.textura.magFilter = THREE.LinearFilter;
+    this.textura.needsUpdate = true;
+    this._r = { h: 0, px: 0, pz: 0, v: 0 };
+  }
+
+  centrar(x, z) {
+    const i0 = Math.round(x / this.dx) - this.n / 2, j0 = Math.round(z / this.dx) - this.n / 2;
+    const di = i0 - this.i0, dj = j0 - this.j0;
+    if (Math.abs(di) < 5 && Math.abs(dj) < 5) return;
+    for (const a of [this.h, this.v, this.espuma, this.hundidoAntes]) this._desplazar(a, di, dj);
+    this.i0 = i0; this.j0 = j0;
+  }
+
+  _desplazar(a, di, dj) {
+    const { n, aux } = this;
+    aux.fill(0);
+    const desde = Math.max(0, -di), hasta = Math.min(n, n - di);
+    if (hasta > desde) for (let j = 0; j < n; j++) {
+      const s = j + dj;
+      if (s >= 0 && s < n) aux.set(a.subarray(s * n + desde + di, s * n + hasta + di), j * n + desde);
+    }
+    a.set(aux);
+  }
+
+  /** Golpe gaussiano sobre la superficie: velocidad vertical (m/s) y espuma. */
+  golpe(x, z, radio, velocidad, espuma = 0) {
+    const { n, dx } = this, ci = x / dx - this.i0, cj = z / dx - this.j0, R = Math.ceil(radio * 2 / dx);
+    for (let j = Math.max(1, Math.floor(cj) - R); j <= Math.min(n - 2, Math.ceil(cj) + R); j++)
+      for (let i = Math.max(1, Math.floor(ci) - R); i <= Math.min(n - 2, Math.ceil(ci) + R); i++) {
+        const w = Math.exp(-((i - ci) ** 2 + (j - cj) ** 2) * dx * dx / (radio * radio));
+        const p = j * n + i;
+        this.v[p] += velocidad * w;
+        this.espuma[p] = Math.min(1, this.espuma[p] + espuma * w);
+      }
+  }
+
+  _estampar(c) {
+    const { n, dx } = this, { a, b, l, dy } = c.casco, { x, y, z } = c.pos;
+    const ade = c.adelante, R = Math.ceil(Math.max(a, l) / dx) + 1;
+    const ci = Math.round(x / dx) - this.i0, cj = Math.round(z / dx) - this.j0;
+    if (ci < R + 1 || cj < R + 1 || ci > n - R - 2 || cj > n - R - 2) return;
+    const largo = Math.hypot(ade.x, ade.z) || 1, fx = ade.x / largo, fz = ade.z / largo;
+    for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) {
+      const rx = (i + this.i0) * dx - x, rz = (j + this.j0) * dx - z;
+      const u = rx * fx + rz * fz, w = rx * fz - rz * fx;
+      const e = 1 - (u / l) ** 2 - (w / a) ** 2;
+      if (e <= 0) continue;
+      const agua = c.nivel + c.inclX * rx + c.inclZ * rz;
+      const q = j * n + i;
+      this.hundido[q] = Math.max(this.hundido[q], acotar(agua - (y + dy - b * e), 0, 2 * b * e));
+    }
+  }
+
+  paso(dt, cuerpos) {
+    const { n, h, v, espuma, hundido, hundidoAntes, orilla } = this;
+    hundido.fill(0);
+    for (const c of cuerpos) this._estampar(c);
+    const sub = Math.ceil(dt / 0.02), d = dt / sub, k = (this.c / this.dx) ** 2 * d;
+    const frenoV = Math.exp(-0.75 * d), frenoH = Math.exp(-0.25 * d), frenoE = Math.exp(-0.5 * dt);
+    for (let p = 0; p < n * n; p++) {
+      const cambio = acotar(hundido[p] - hundidoAntes[p], -0.09, 0.09);
+      h[p] += cambio * 0.45;
+      espuma[p] = Math.min(1, espuma[p] * frenoE + Math.max(0, Math.abs(cambio) - 0.006) * 1.6 + Math.max(0, Math.abs(v[p]) - 0.8) * dt * 1.5);
+      hundidoAntes[p] = hundido[p];
+    }
+    for (let s = 0; s < sub; s++) {
+      for (let j = 1; j < n - 1; j++) for (let i = 1, p = j * n + 1; i < n - 1; i++, p++)
+        v[p] = (v[p] + (h[p - 1] + h[p + 1] + h[p - n] + h[p + n] - 4 * h[p]) * k) * frenoV;
+      for (let p = 0; p < n * n; p++) h[p] = acotar((h[p] + v[p] * d) * frenoH * orilla[p], -0.8, 0.8);
+    }
+  }
+
+  subir() {
+    const { h, espuma, datos } = this, f = THREE.DataUtils.toHalfFloat;
+    for (let p = 0, q = 0; p < h.length; p++) { datos[q++] = f(h[p]); datos[q++] = f(espuma[p]); }
+    this.textura.needsUpdate = true;
+  }
+
+  leer(x, z) {
+    const r = this._r, { n, dx, h, v } = this;
+    const fi = x / dx - this.i0, fj = z / dx - this.j0, i = Math.floor(fi), j = Math.floor(fj);
+    if (i < 1 || j < 1 || i > n - 3 || j > n - 3) { r.h = r.px = r.pz = r.v = 0; return r; }
+    const u = fi - i, w = fj - j, p = j * n + i;
+    const a = h[p], b = h[p + 1], c = h[p + n], d = h[p + n + 1];
+    r.h = mezclar(mezclar(a, b, u), mezclar(c, d, u), w);
+    r.px = mezclar(b - a, d - c, w) / dx;
+    r.pz = mezclar(c - a, d - b, u) / dx;
+    r.v = v[p];
+    return r;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   3. Sólido rígido flotante
+   El casco se reparte en esferas. Cada una aporta empuje según su volumen
+   sumergido y rozamiento respecto al agua en movimiento; de la suma salen solos
+   el cabeceo, el balanceo, el surf en las pendientes y el enderezamiento.
+   ════════════════════════════════════════════════════════════════════════ */
+class Flotante {
+  constructor({ masa, inercia, muestras, roce, vela, casco }) {
+    Object.assign(this, { masa, inercia: new V3(...inercia), roce, vela, casco });
+    this.muestras = muestras.map(({ p, r, vol }) => ({ p: new V3(...p), r, vol, agua: Mar.nuevaMuestra() }));
+    this.volumen = muestras.reduce((s, m) => s + m.vol, 0);
+    this.pos = new V3(); this.vel = new V3(); this.omega = new V3(); this.q = new THREE.Quaternion();
+    this.fuerza = new V3(); this.par = new V3(); this.adelante = new V3(0, 0, 1);
+    this.hundido = 0; this.nivel = 0; this.inclX = 0; this.inclZ = 0; this.velAgua = new V3();
+    this._r = new V3(); this._v = new V3(); this._f = new V3(); this._w = new V3(); this._iw = new V3();
+    this._qi = new THREE.Quaternion(); this._dq = new THREE.Quaternion();
+  }
+
+  /** Suma una fuerza aplicada en `brazo`, relativo al centro de masas (ejes del mundo). */
+  aplicar(f, brazo) {
+    this.fuerza.add(f);
+    this.par.x += brazo.y * f.z - brazo.z * f.y;
+    this.par.y += brazo.z * f.x - brazo.x * f.z;
+    this.par.z += brazo.x * f.y - brazo.y * f.x;
+  }
+
+  velocidadEn(brazo, destino) { return destino.crossVectors(this.omega, brazo).add(this.vel); }
+
+  fuerzas(mar, viento) {
+    const { _r: r, _v: v, _f: f, roce } = this;
+    this.fuerza.set(0, -G * this.masa, 0); this.par.set(0, 0, 0);
+    this.velAgua.set(0, 0, 0);
+    let sumergido = 0, nivel = 0, ix = 0, iz = 0;
+    for (const m of this.muestras) {
+      r.copy(m.p).applyQuaternion(this.q);
+      const a = mar.muestrear(this.pos.x + r.x, this.pos.z + r.z, m.agua);
+      const peso = m.vol / this.volumen;
+      nivel += (a.y - a.px * r.x - a.pz * r.z) * peso; ix += a.px * peso; iz += a.pz * peso;
+      this.velAgua.x += a.vx * peso; this.velAgua.y += a.vy * peso; this.velAgua.z += a.vz * peso;
+      const s = acotar((a.y - this.pos.y - r.y) / (2 * m.r) + 0.5);
+      if (s <= 0) continue;
+      const vs = m.vol * s * s * (3 - 2 * s); // volumen exacto de un casquete esférico
+      sumergido += vs;
+      this.velocidadEn(r, v); v.x -= a.vx; v.y -= a.vy; v.z -= a.vz;
+      const cuad = roce.cuad * v.length(), empuje = G * vs;
+      f.set(
+        -a.px * empuje - v.x * (roce.h + cuad) * vs,
+        empuje - v.y * (roce.v + cuad) * vs,
+        -a.pz * empuje - v.z * (roce.h + cuad) * vs);
+      this.aplicar(f, r);
+    }
+    this.hundido = sumergido / this.volumen;
+    this.nivel = nivel; this.inclX = ix; this.inclZ = iz;
+
+    // Viento sobre la parte que asoma.
+    v.set(viento.x - this.vel.x, -this.vel.y, viento.z - this.vel.z);
+    f.copy(v).multiplyScalar(this.vela.coef * v.length() * (1 - this.hundido));
+    this.aplicar(f, r.set(...this.vela.punto).applyQuaternion(this.q));
+  }
+
+  integrar(dt, frenoGiro = 0) {
+    this.vel.addScaledVector(this.fuerza, dt / this.masa).clampLength(0, 18);
+    this.pos.addScaledVector(this.vel, dt);
+    // Ecuación de Euler en ejes del cuerpo, donde la inercia es diagonal.
+    const { _w: w, _iw: iw, _qi: qi, inercia: I } = this;
+    qi.copy(this.q).conjugate();
+    w.copy(this.omega).applyQuaternion(qi);
+    this.par.applyQuaternion(qi).sub(iw.copy(w).multiply(I).crossVectors(w, iw));
+    w.addScaledVector(iw.copy(this.par).divide(I), dt).multiplyScalar(Math.exp(-(0.35 + 1.3 * this.hundido + frenoGiro) * dt));
+    this.omega.copy(w).applyQuaternion(this.q).clampLength(0, 14);
+    const a = this.omega.length() * dt;
+    if (a > 1e-7) this.q.premultiply(this._dq.setFromAxisAngle(iw.copy(this.omega).normalize(), a)).normalize();
+    this.adelante.set(0, 0, 1).applyQuaternion(this.q);
+  }
+
+  get sano() { return Number.isFinite(this.pos.x + this.pos.y + this.pos.z + this.q.x + this.q.w + this.vel.x); }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   4. Modelado: campos de distancia convertidos en malla (surface nets)
+   Permite fundir cabeza, cola y alas en una sola pieza, como el vinilo soplado.
+   ════════════════════════════════════════════════════════════════════════ */
+const fundir = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+const recortar = (a, b, k) => -fundir(-a, -b, k);
+const elipsoide = (x, y, z, rx, ry, rz) => {
+  x /= rx; y /= ry; z /= rz;
+  const k0 = Math.sqrt(x * x + y * y + z * z);
+  if (k0 < 1e-5) return -Math.min(rx, ry, rz);
+  x /= rx; y /= ry; z /= rz;
+  return k0 * (k0 - 1) / Math.sqrt(x * x + y * y + z * z);
+};
+/** Cápsula en el plano x = 0 que se afila de r0 a r1. */
+const cono = (x, y, z, ay, az, by, bz, r0, r1) => {
+  const ey = by - ay, ez = bz - az, t = acotar(((y - ay) * ey + (z - az) * ez) / (ey * ey + ez * ez));
+  const dy = y - ay - ey * t, dz = z - az - ez * t;
+  return Math.sqrt(x * x + dy * dy + dz * dz) - mezclar(r0, r1, t);
+};
+
+function mallaDesdeCampo(f, min, max, celda, origen = [0, 0, 0]) {
+  const [nx, ny, nz] = min.map((m, a) => Math.ceil((max[a] - m) / celda) + 1);
+  const pasos = [1, nx, nx * ny], val = new Float32Array(nx * ny * nz), vert = new Int32Array(nx * ny * nz).fill(-1);
+  for (let k = 0, p = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, p++)
+    val[p] = f(min[0] + i * celda, min[1] + j * celda, min[2] + k * celda);
+
+  const pos = [], nor = [], idx = [], e = celda * 0.4;
+  const esquina = Array.from({ length: 8 }, (_, c) => (c & 1) + ((c >> 1) & 1) * nx + (c >> 2) * nx * ny);
+  const gradiente = (x, y, z) => {
+    const g = [f(x + e, y, z) - f(x - e, y, z), f(x, y + e, z) - f(x, y - e, z), f(x, y, z + e) - f(x, y, z - e)];
+    const l = Math.hypot(...g) || 1;
+    return g.map((c) => c / l);
+  };
+
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const p = i + nx * (j + ny * k);
+    let dentro = 0;
+    for (let c = 0; c < 8; c++) if (val[p + esquina[c]] < 0) dentro++;
+    if (dentro === 0 || dentro === 8) continue;
+    let x = 0, y = 0, z = 0, cortes = 0;
+    for (let c = 0; c < 8; c++) for (let b = 1; b < 8; b <<= 1) {
+      if (c & b) continue;
+      const va = val[p + esquina[c]], vb = val[p + esquina[c | b]];
+      if ((va < 0) === (vb < 0)) continue;
+      const t = va / (va - vb);
+      x += (c & 1) + (b === 1 ? t : 0); y += ((c >> 1) & 1) + (b === 2 ? t : 0); z += (c >> 2) + (b === 4 ? t : 0);
+      cortes++;
+    }
+    x = min[0] + (i + x / cortes) * celda; y = min[1] + (j + y / cortes) * celda; z = min[2] + (k + z / cortes) * celda;
+    let g = gradiente(x, y, z);
+    for (let r = 0; r < 2; r++) { // ajusta el vértice a la superficie exacta
+      const d = acotar(f(x, y, z), -celda, celda) * 0.9;
+      x -= g[0] * d; y -= g[1] * d; z -= g[2] * d;
+      g = gradiente(x, y, z);
+    }
+    vert[p] = pos.length / 3;
+    pos.push(x - origen[0], y - origen[1], z - origen[2]); nor.push(...g);
+  }
+
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const p = i + nx * (j + ny * k), dentro = val[p] < 0;
+    for (let a = 0; a < 3; a++) {
+      if (dentro === (val[p + pasos[a]] < 0)) continue;
+      const sb = pasos[(a + 1) % 3], sc = pasos[(a + 2) % 3];
+      const v0 = vert[p], v1 = vert[p - sb], v2 = vert[p - sb - sc], v3 = vert[p - sc];
+      if (dentro) idx.push(v0, v1, v2, v0, v2, v3); else idx.push(v0, v2, v1, v0, v3, v2);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   5. El pato
+   ════════════════════════════════════════════════════════════════════════ */
+// Elipsoides que resumen al pato: sirven para agarrarlo y, en el sombreador del
+// agua, para su reflejo, su sombra y la parte que se ve bajo la superficie.
+const SILUETA = [
+  { c: new V3(0, 0, -0.06), r: new V3(0.64, 0.46, 0.92) },
+  { c: new V3(0, 0.8, 0.34), r: new V3(0.44, 0.44, 0.44) },
+  { c: new V3(0, 0.72, 0.84), r: new V3(0.2, 0.09, 0.21) },
+];
+
+class Pato extends Flotante {
+  constructor() {
+    const cm = [0, -0.17, 0], muestras = [];
+    let suma = 0;
+    for (const x of [-0.36, 0, 0.36]) for (const z of [-0.56, -0.28, 0, 0.28, 0.56]) {
+      const r = 0.47 * Math.sqrt(1 - (x / 0.62) ** 2 - (z / 0.82) ** 2);
+      muestras.push({ p: [x - cm[0], -cm[1], z - cm[2]], r, vol: r });
+      suma += r;
+    }
+    for (const m of muestras) m.vol *= 1.0 / suma;
+    muestras.push({ p: [0, 0.8 - cm[1], 0.34], r: 0.43, vol: 0.33 }); // la cabeza lo endereza si vuelca
+    super({
+      masa: 0.3, inercia: [0.085, 0.07, 0.062], muestras,
+      roce: { h: 1.2, v: 2.2, cuad: 0.5 },
+      vela: { coef: 0.002, punto: [0, 0.25, -0.12] },
+      casco: { a: 0.62, b: 0.46, l: 0.88, dy: 0.17 },
+    });
+
+    this.pivote = new V3(0, 0.5, 0.3);
+    this.uCabeza = { value: new THREE.Matrix3() };
+    this.inversa = new THREE.Matrix4();
+    this.mirada = { yaw: 0, pitch: 0 };
+    this.apretado = 0; this.velApretado = 0; this.pico = 0; this.parpadeo = 2;
+    this._l = new V3(); this._m4 = new THREE.Matrix4(); this._e = new THREE.Euler(0, 0, 0, 'YXZ');
+    this._construir(cm);
+  }
+
+  _construir(cm) {
+    const campo = (x, y, z) => {
+      const ax = Math.abs(x);
+      let d = elipsoide(x, y, z + 0.04, 0.62, 0.47, 0.8);
+      d = fundir(d, elipsoide(x, y - 0.06, z - 0.34, 0.5, 0.45, 0.46), 0.2);   // pecho
+      d = fundir(d, cono(x * 0.85, y, z, 0.1, -0.62, 0.5, -1.02, 0.25, 0.06), 0.2); // cola
+      d = recortar(d, -0.4 - y, 0.12);                                          // base plana
+      const s = 0.33, c = 0.944, wy = y - 0.1, wz = z + 0.14;
+      d = fundir(d, elipsoide(ax - 0.55, c * wy + s * wz, c * wz - s * wy, 0.17, 0.24, 0.43), 0.05); // alas
+      d = fundir(d, Math.sqrt(x * x + (y - 0.8) ** 2 + (z - 0.34) ** 2) - 0.43, 0.14); // cabeza
+      return fundir(d, cono(x, y, z, 1.19, 0.3, 1.33, 0.19, 0.06, 0.02), 0.09);        // mechón
+    };
+    const geo = mallaDesdeCampo(campo, [-0.9, -0.56, -1.24], [0.9, 1.5, 1.0], esMovil ? 0.042 : 0.034);
+    const p = geo.attributes.position, colores = new Float32Array(p.count * 3);
+    const amarillo = new THREE.Color('#ffc010'), colorete = new THREE.Color('#ff8a3a'), c = new THREE.Color();
+    for (let i = 0; i < p.count; i++) {
+      const d = Math.hypot(Math.abs(p.getX(i)) - 0.32, p.getY(i) - 0.69, p.getZ(i) - 0.61);
+      c.copy(amarillo).lerp(colorete, 0.6 * (1 - suave(0.02, 0.15, d))).toArray(colores, i * 3);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colores, 3));
+
+    const vinilo = { roughness: 0.36, clearcoat: 0.65, clearcoatRoughness: 0.16 };
+    this.matCuerpo = new THREE.MeshPhysicalMaterial({ ...vinilo, vertexColors: true, emissive: '#ff9500', emissiveIntensity: 0.05 });
+    // El cuello es elástico: los vértices siguen a la cabeza cuanto más arriba están.
+    this.matCuerpo.onBeforeCompile = (s) => {
+      s.uniforms.uCabeza = this.uCabeza;
+      s.uniforms.uPivote = { value: this.pivote };
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform mat3 uCabeza;\nuniform vec3 uPivote;')
+        .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+          float pesoCabeza = smoothstep(.36, .68, position.y) * smoothstep(-.5, -.2, position.z);
+          objectNormal = normalize(mix(objectNormal, uCabeza * objectNormal, pesoCabeza));`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          transformed = mix(transformed, uCabeza * (transformed - uPivote) + uPivote, pesoCabeza);`);
+    };
+
+    this.raiz = new THREE.Group();
+    this.modelo = new THREE.Group();
+    this.modelo.position.set(-cm[0], -cm[1], -cm[2]);
+    this.raiz.add(this.modelo);
+    const malla = new THREE.Mesh(geo, this.matCuerpo);
+    malla.castShadow = malla.receiveShadow = true;
+    this.modelo.add(malla);
+
+    this.cabeza = new THREE.Group();
+    this.cabeza.position.copy(this.pivote);
+    this.modelo.add(this.cabeza);
+
+    const curva = (y, z) => y - 0.9 * Math.max(0, z - 0.8) ** 2;
+    const naranja = new THREE.MeshPhysicalMaterial({ ...vinilo, color: '#ff6a13', emissive: '#ff4a00', emissiveIntensity: 0.04 });
+    const arriba = new THREE.Mesh(mallaDesdeCampo(
+      (x, y, z) => fundir(elipsoide(x, curva(y, z) - 0.735, z - 0.8, 0.21, 0.062, 0.24), elipsoide(x, y - 0.775, z - 0.76, 0.1, 0.06, 0.12), 0.06),
+      [-0.27, 0.6, 0.5], [0.27, 0.9, 1.1], 0.0145, this.pivote.toArray()), naranja);
+    const bisagra = [0, 0.69, 0.7];
+    this.mandibula = new THREE.Mesh(mallaDesdeCampo(
+      (x, y, z) => elipsoide(x, curva(y, z) - 0.678, z - 0.775, 0.155, 0.042, 0.19),
+      [-0.22, 0.58, 0.54], [0.22, 0.8, 1.02], 0.0145, bisagra), naranja);
+    this.mandibula.position.set(...bisagra).sub(this.pivote);
+    arriba.castShadow = true;
+    this.cabeza.add(arriba, this.mandibula);
+
+    const negro = new THREE.MeshPhysicalMaterial({ color: '#0b0a0c', roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 });
+    const blanco = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+    const bola = new THREE.SphereGeometry(1, 24, 16);
+    this.ojos = [-1, 1].map((lado) => {
+      const dir = new V3(0.47 * lado, 0.23, 0.852).normalize(), ojo = new THREE.Group();
+      ojo.position.set(0, 0.8, 0.34).addScaledVector(dir, 0.415).sub(this.pivote);
+      ojo.quaternion.setFromUnitVectors(new V3(0, 0, 1), dir);
+      const iris = new THREE.Mesh(bola, negro); iris.scale.set(0.068, 0.088, 0.034);
+      const brillo = new THREE.Mesh(bola, blanco); brillo.scale.set(0.02, 0.024, 0.01); brillo.position.set(-0.02, 0.034, 0.029);
+      ojo.add(iris, brillo);
+      this.cabeza.add(ojo);
+      return ojo;
+    });
+  }
+
+  apretar(fuerza = 1) { this.velApretado += 4.5 * fuerza; this.pico = 1; }
+
+  /** Corte de un rayo con la silueta, ampliada por `holgura` para dedos. */
+  tocar(rayo, holgura) {
+    const o0 = rayo.origin.clone().applyMatrix4(this.inversa);
+    const d0 = rayo.direction.clone().transformDirection(this.inversa);
+    let mejor = Infinity;
+    for (const { c, r } of SILUETA) {
+      const R = r.clone().multiplyScalar(holgura), o = o0.clone().sub(c).divide(R), d = d0.clone().divide(R);
+      const a = d.dot(d), b = o.dot(d), h = b * b - a * (o.dot(o) - 1);
+      if (h < 0) continue;
+      const t = (-b - Math.sqrt(h)) / a;
+      if (t > 0 && t < mejor) mejor = t;
+    }
+    return mejor < Infinity ? rayo.at(mejor, new V3()) : null;
+  }
+
+  /** Lo que no es física: mirada, parpadeo, pico y elasticidad de la goma. */
+  animar(dt, t, foco) {
+    this.raiz.position.copy(this.pos);
+    this.raiz.quaternion.copy(this.q);
+
+    const l = this._l.copy(foco).sub(this.pos).applyQuaternion(this._qi.copy(this.q).conjugate());
+    l.y -= 0.9;
+    const alcance = Math.hypot(l.x, l.z);
+    const yaw = acotar(Math.atan2(l.x, l.z), -1.05, 1.05), pitch = acotar(Math.atan2(l.y, Math.max(alcance, 0.4)), -0.42, 0.4);
+    const k = amortiguar(6, dt);
+    this.mirada.yaw += (yaw - this.mirada.yaw) * k;
+    this.mirada.pitch += (pitch - this.mirada.pitch) * k;
+    // La cabeza llega tarde a los giros: se inclina con la velocidad angular.
+    const ladeo = acotar(this.omega.dot(this.adelante) * -0.06, -0.25, 0.25) + Math.sin(t * 0.8) * 0.025;
+    this.cabeza.rotation.copy(this._e.set(-this.mirada.pitch, this.mirada.yaw, ladeo, 'YXZ'));
+    this.uCabeza.value.setFromMatrix4(this._m4.makeRotationFromEuler(this._e));
+
+    this.velApretado += (-240 * this.apretado - 11 * this.velApretado) * dt;
+    this.apretado = acotar(this.apretado + this.velApretado * dt, -0.2, 0.32);
+    this.modelo.scale.set(1 + this.apretado * 0.45, 1 - this.apretado, 1 + this.apretado * 0.45);
+
+    this.pico = Math.max(0, this.pico - dt * 3.2);
+    this.mandibula.rotation.x = Math.abs(Math.sin(this.pico * TAU)) * 0.5 * Math.min(1, this.pico * 3);
+    this.parpadeo -= dt;
+    if (this.parpadeo < -0.13) this.parpadeo = azar(1.6, 5);
+    const cierre = this.parpadeo < 0 ? 0.12 : 1;
+    for (const o of this.ojos) o.scale.y += (cierre - o.scale.y) * amortiguar(38, dt);
+
+    this.raiz.updateMatrixWorld(true);
+    this.inversa.copy(this.modelo.matrixWorld).invert();
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   6. La boya: el mismo sólido flotante, fondeado con un cabo
+   ════════════════════════════════════════════════════════════════════════ */
+class Boya extends Flotante {
+  constructor() {
+    const muestras = [{ p: [0, 0.75, 0], r: 0.45, vol: 0.4 }];
+    for (let i = 0; i < 6; i++) muestras.push({ p: [Math.cos(i / 6 * TAU) * 0.68, 0.75, Math.sin(i / 6 * TAU) * 0.68], r: 0.4, vol: 0.28 });
+    super({
+      masa: 1.05, inercia: [1.3, 0.55, 1.3], muestras,
+      roce: { h: 1.1, v: 1.9, cuad: 0.6 }, vela: { coef: 0.003, punto: [0, 1.2, 0] },
+      casco: { a: 0.95, b: 0.42, l: 0.95, dy: 0.75 },
+    });
+    this.ancla = new V3(); this._f = new V3(); this._b = new V3();
+
+    const rojo = new THREE.MeshStandardMaterial({ color: '#d5301f', roughness: 0.45 });
+    const claro = new THREE.MeshStandardMaterial({ color: '#f1ede2', roughness: 0.55 });
+    const oscuro = new THREE.MeshStandardMaterial({ color: '#22292e', roughness: 0.6, metalness: 0.4 });
+    this.raiz = new THREE.Group();
+    const poner = (g, m, y) => { const o = new THREE.Mesh(g, m); o.position.y = y; this.raiz.add(o); return o; };
+    const perfil = [[0, -0.42], [0.62, -0.42], [0.9, -0.2], [0.97, 0.05], [0.9, 0.26], [0.7, 0.34], [0, 0.36]].map(([x, y]) => new THREE.Vector2(x, y));
+    poner(new THREE.LatheGeometry(perfil, 36), rojo, 0.75);
+    poner(new THREE.CylinderGeometry(0.985, 0.985, 0.1, 36, 1, true), claro, 0.8);
+    for (let i = 0; i < 4; i++) {
+      const pata = poner(new THREE.CylinderGeometry(0.035, 0.045, 1.75, 8), oscuro, 1.95), a = (i + 0.5) / 4 * TAU;
+      pata.position.x = Math.cos(a) * 0.33; pata.position.z = Math.sin(a) * 0.33;
+      pata.rotation.set(-Math.sin(a) * 0.17, 0, Math.cos(a) * 0.17);
+    }
+    poner(new THREE.CylinderGeometry(0.33, 0.4, 0.42, 20, 1, true), claro, 2.0).material.side = THREE.DoubleSide;
+    poner(new THREE.CylinderGeometry(0.24, 0.24, 0.07, 20), oscuro, 2.82);
+    this.matFaro = new THREE.MeshStandardMaterial({ color: '#7a1410', emissive: '#ff2a14', emissiveIntensity: 0 });
+    poner(new THREE.SphereGeometry(0.15, 18, 12), this.matFaro, 2.95);
+
+    const lienzo = document.createElement('canvas'); lienzo.width = lienzo.height = 64;
+    const c = lienzo.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,190,160,1)'); g.addColorStop(0.2, 'rgba(255,70,40,.55)'); g.addColorStop(1, 'rgba(255,30,10,0)');
+    c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+    this.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lienzo), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    this.halo.position.y = 2.95; this.raiz.add(this.halo);
+  }
+
+  fondear(x, z) { this.ancla.set(x, 0, z); this.pos.set(x, -0.8, z); this.vel.set(0, 0, 0); this.omega.set(0, 0, 0); this.q.identity(); }
+
+  tirarDelCabo() {
+    const f = this._f.set(this.ancla.x - this.pos.x, 0, this.ancla.z - this.pos.z), d = f.length();
+    if (d > 2) this.aplicar(f.multiplyScalar(Math.min(12, (d - 2) * 2.4) / d), this._b.set(0, -0.2, 0));
+  }
+
+  animar(t, noche) {
+    this.raiz.position.copy(this.pos); this.raiz.quaternion.copy(this.q);
+    const destello = suave(0.86, 0.95, Math.sin(t * 2.1));
+    this.matFaro.emissiveIntensity = destello * 6;
+    this.halo.material.opacity = destello * mezclar(0.45, 1, noche);
+    this.halo.scale.setScalar(mezclar(1.1, 3.6, noche));
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   7. Sombreadores
+   ════════════════════════════════════════════════════════════════════════ */
+/** Textura en mosaico: pendientes de rizos (RG), altura (B) y encaje de espuma (A). */
+function crearTexturaRizos(n = 256) {
+  const sx = new Float32Array(n * n), sz = new Float32Array(n * n), y = new Float32Array(n * n);
+  const s = new Float32Array(n), c = new Float32Array(n);
+  for (let o = 0; o < 64; o++) {
+    const radio = 3 * Math.pow(11, Math.random()), ang = Math.random() * TAU, fase = Math.random() * TAU;
+    const a = Math.round(Math.cos(ang) * radio), b = Math.round(Math.sin(ang) * radio), k = Math.hypot(a, b) || 1;
+    const amp = Math.pow(k, -1.25);
+    for (let i = 0; i < n; i++) { s[i] = Math.sin(i / n * TAU + fase); c[i] = Math.cos(i / n * TAU + fase); }
+    for (let j = 0, p = 0; j < n; j++) for (let i = 0; i < n; i++, p++) {
+      const q = (a * i + b * j) & (n - 1); // a y b enteros: el patrón encaja en los bordes
+      y[p] += amp * c[q]; sx[p] -= amp * a * s[q]; sz[p] -= amp * b * s[q];
+    }
+  }
+  const rms = (v) => Math.sqrt(v.reduce((t, x) => t + x * x, 0) / v.length) * 3;
+  const rs = Math.max(rms(sx), rms(sz)), ry = rms(y);
+
+  const celulas = (m) => { // distancia al punto más cercano, en mosaico
+    const px = Float32Array.from({ length: m * m }, Math.random), pz = Float32Array.from({ length: m * m }, Math.random);
+    return (u, v) => {
+      const x = u * m, z = v * m, i = Math.floor(x), j = Math.floor(z);
+      let d = 9;
+      for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) {
+        const q = ((j + b + m) % m) * m + (i + a + m) % m;
+        d = Math.min(d, (i + a + px[q] - x) ** 2 + (j + b + pz[q] - z) ** 2);
+      }
+      return Math.sqrt(d);
+    };
+  };
+  const gruesa = celulas(11), fina = celulas(29), datos = new Uint8Array(n * n * 4);
+  const byte = (v) => Math.round(acotar(v) * 255);
+  for (let j = 0, p = 0; j < n; j++) for (let i = 0; i < n; i++, p++) {
+    datos[p * 4] = byte(0.5 + 0.5 * sx[p] / rs);
+    datos[p * 4 + 1] = byte(0.5 + 0.5 * sz[p] / rs);
+    datos[p * 4 + 2] = byte(0.5 + 0.5 * y[p] / ry);
+    datos[p * 4 + 3] = byte((gruesa(i / n, j / n) * 0.65 + fina(i / n, j / n) * 0.4) * 1.1);
+  }
+  const t = new THREE.DataTexture(datos, n, n, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = true; t.needsUpdate = true;
+  return t;
+}
+
+const GLSL_CIELO = /* glsl */`
+  uniform vec3 uCenit, uHorizonte, uBrillo, uSol;
+  vec3 cielo(vec3 d) {
+    float y = max(d.y, 0.), m = max(dot(d, uSol), 0.);
+    vec3 c = mix(uHorizonte, uCenit, 1. - exp(-3.6 * y));
+    c += uBrillo * (.28 * pow(m, 5.) * exp(-3.5 * y) + .22 * pow(m, 24.) + .5 * pow(m, 220.));
+    return c;
+  }`;
+
+const CIELO = {
+  vertexShader: /* glsl */`
+    varying vec3 vDir;
+    void main() {
+      vDir = position;
+      gl_Position = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.);
+      gl_Position.z = gl_Position.w; // siempre al fondo
+    }`,
+  fragmentShader: /* glsl */`
+    ${GLSL_CIELO}
+    uniform vec3 uLuna, uNubeLuz, uNubeSombra, uProfundo;
+    uniform vec2 uDeriva;
+    uniform float uT, uNoche, uDescubierto, uDisco;
+    varying vec3 vDir;
+    float azar(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+    float azar3(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+    float ruido(vec2 p) {
+      vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+      return mix(mix(azar(i), azar(i + vec2(1, 0)), f.x), mix(azar(i + vec2(0, 1)), azar(i + vec2(1, 1)), f.x), f.y);
+    }
+    float fbm(vec2 p) {
+      float s = 0., a = .5;
+      for (int i = 0; i < 5; i++) { s += a * ruido(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.7; a *= .5; }
+      return s;
+    }
+    void main() {
+      vec3 d = normalize(vDir), c = cielo(d);
+      float m = dot(d, uSol), ml = dot(d, uLuna), tapa = 0.;
+      vec3 nube = vec3(0.);
+      if (d.y > 0.) {
+        vec2 p = d.xz / (d.y + .16) * 1.15 + uDeriva;
+        float curva = fbm(p * .6);
+        float n = fbm(p + curva), n2 = fbm(p + curva + normalize(uSol.xz + 1e-4) * .16);
+        tapa = smoothstep(uDescubierto, uDescubierto + .32, n) * smoothstep(.0, .16, d.y) * .94;
+        float luz = clamp(.55 + (n - n2) * 3.2 - (n - uDescubierto) * .55, 0., 1.);
+        nube = mix(uNubeSombra, uNubeLuz, luz) + uBrillo * pow(max(m, 0.), 7.) * .35 * (1. - tapa * .6);
+      }
+      if (uNoche > .01 && d.y > 0.) {
+        vec3 q = d * 150.; float h = azar3(floor(q));
+        float e = smoothstep(.42, .0, length(fract(q) - .5)) * step(.993, h);
+        c += e * uNoche * (.5 + .5 * sin(uT * 2.5 + h * 900.)) * smoothstep(.02, .3, d.y) * vec3(.9, .95, 1.15);
+        float disco = smoothstep(.99935, .99955, ml);
+        c = mix(c, vec3(1.5, 1.45, 1.3) * (.72 + .28 * ruido(d.xy * 55.)), disco * uNoche * uDisco);
+        c += vec3(.16, .2, .3) * uNoche * (pow(max(ml, 0.), 60.) * .5 + pow(max(ml, 0.), 900.));
+      }
+      c = mix(c, nube, tapa);
+      c += uBrillo * smoothstep(.99965, .99986, m) * 22. * uDisco * (1. - tapa) * smoothstep(-.02, .01, d.y);
+      c = mix(c, uProfundo * 1.6 + uHorizonte * .06, smoothstep(-.01, -.14, d.y));
+      c += (azar(gl_FragCoord.xy) - .5) / 300.; // evita bandas en los degradados
+      gl_FragColor = vec4(max(c, 0.), 1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+};
+
+const GLSL_ONDAS = /* glsl */`
+  #define N_ONDAS ${N_ONDAS}
+  uniform vec4 uOndas[N_ONDAS]; // dirección x, dirección z, número de onda, amplitud
+  uniform vec2 uFases[N_ONDAS]; // fase respecto al centro de la malla, amplitud horizontal`;
+
+const AGUA = {
+  vertexShader: /* glsl */`
+    ${GLSL_ONDAS}
+    uniform vec2 uCentro, uEstelaBase;
+    uniform float uEstelaLado;
+    uniform sampler2D uEstela;
+    attribute float aCelda;
+    varying vec2 vReposo, vUvEstela;
+    varying vec3 vPos;
+    void main() {
+      vec2 g = position.xz;
+      vec3 p = vec3(g.x, 0., g.y);
+      for (int i = 0; i < N_ONDAS; i++) {
+        vec4 o = uOndas[i];
+        float f = 1. - smoothstep(.9, 2.4, o.z * aCelda); // sin ondas que la malla no resuelva
+        if (f > 0.) {
+          float th = o.z * dot(o.xy, g) + uFases[i].x;
+          p.y += o.w * f * cos(th);
+          p.xz -= o.xy * uFases[i].y * f * sin(th);
+        }
+      }
+      vUvEstela = (p.xz - uEstelaBase) / uEstelaLado;
+      vec2 b = smoothstep(vec2(0.), vec2(.08), vUvEstela) * smoothstep(vec2(1.), vec2(.92), vUvEstela);
+      p.y += textureLod(uEstela, vUvEstela, 0.).r * b.x * b.y;
+      vReposo = g;
+      vPos = vec3(p.x + uCentro.x, p.y, p.z + uCentro.y);
+      gl_Position = projectionMatrix * viewMatrix * vec4(vPos, 1.);
+    }`,
+  fragmentShader: /* glsl */`
+    ${GLSL_ONDAS}
+    ${GLSL_CIELO}
+    uniform vec2 uCentro, uVientoDir;
+    uniform float uEstelaLado, uEstelaN, uT, uRizo, uUmbral, uNiebla;
+    uniform sampler2D uEstela, uRizos;
+    uniform vec3 uLuzDir, uLuz, uAmbiente, uProfundo, uSomero, uPatoPos;
+    uniform mat4 uPatoInv;
+    varying vec2 vReposo, vUvEstela;
+    varying vec3 vPos;
+
+    float cortar(vec3 o, vec3 d, vec3 c, vec3 r, out vec3 n) {
+      o = (o - c) / r; d /= r;
+      float a = dot(d, d), b = dot(o, d), h = b * b - a * (dot(o, o) - 1.);
+      if (h < 0.) return -1.;
+      float t = (-b - sqrt(h)) / a;
+      n = (o + d * t) / r;
+      return t;
+    }
+    // Traza un rayo contra la silueta del pato. Devuelve color y distancia (−1 si falla).
+    vec4 verPato(vec3 o, vec3 d) {
+      o = (uPatoInv * vec4(o, 1.)).xyz; d = mat3(uPatoInv) * d;
+      vec3 n = vec3(0., 1., 0.), n1, color = vec3(1., .53, .006);
+      float t = 1e5, q;
+      q = cortar(o, d, vec3(0., 0., -.06), vec3(.64, .46, .92), n1); if (q > 0.) { t = q; n = n1; }
+      q = cortar(o, d, vec3(0., .8, .34), vec3(.44), n1); if (q > 0. && q < t) { t = q; n = n1; }
+      q = cortar(o, d, vec3(0., .72, .84), vec3(.2, .09, .21), n1); if (q > 0. && q < t) { t = q; n = n1; color = vec3(1., .14, .01); }
+      if (t > 9e4) return vec4(0., 0., 0., -1.);
+      n = normalize(n * mat3(uPatoInv));
+      return vec4(color * (uAmbiente * .75 + uLuz * .318 * max(dot(n, uLuzDir), 0.)), t);
+    }
+    float sombraDe(vec3 o, vec3 d, vec3 c, vec3 r) {
+      o = (o - c) / r; d /= r;
+      float t = -dot(o, d) / dot(d, d);
+      return t < 0. ? 1. : smoothstep(.8, 1.2, length(o + d * t));
+    }
+
+    void main() {
+      vec3 V = cameraPosition - vPos;
+      float dist = length(V); V /= dist;
+      float huella = max(length(dFdx(vReposo)), length(dFdy(vReposo)));
+
+      // Pendiente exacta por píxel. Lo que no cabe en un píxel pasa a ser rugosidad.
+      vec2 s = vec2(0.);
+      float dxx = 0., dzz = 0., dxz = 0., detras = 0., perdida = 0.;
+      for (int i = 0; i < N_ONDAS; i++) {
+        vec4 o = uOndas[i];
+        float f = 1. - smoothstep(.6, 2., o.z * huella), ka = o.z * o.w;
+        perdida += .5 * ka * ka * (1. - f * f);
+        if (f > 0.) {
+          float th = o.z * dot(o.xy, vReposo) + uFases[i].x, sn = sin(th), cs = cos(th), w = o.z * uFases[i].y * f;
+          s -= o.xy * ka * f * sn;
+          dxx += o.x * o.x * w * cs; dzz += o.y * o.y * w * cs; dxz += o.x * o.y * w * cs;
+          detras += w * (.68 * cs - .73 * sn); // la misma cresta un instante después
+        }
+      }
+      float det = max((1. - dxx) * (1. - dzz) - dxz * dxz, .25);
+      s = vec2((1. - dzz) * s.x + dxz * s.y, (1. - dxx) * s.y + dxz * s.x) / det;
+
+      // Estela del pato
+      vec2 borde = smoothstep(vec2(0.), vec2(.08), vUvEstela) * smoothstep(vec2(1.), vec2(.92), vUvEstela);
+      float dentro = borde.x * borde.y, espumaEstela = 0.;
+      if (dentro > 0.) {
+        float e = 1. / uEstelaN, paso = 2. * uEstelaLado / uEstelaN;
+        s += dentro * vec2(
+          texture2D(uEstela, vUvEstela + vec2(e, 0.)).r - texture2D(uEstela, vUvEstela - vec2(e, 0.)).r,
+          texture2D(uEstela, vUvEstela + vec2(0., e)).r - texture2D(uEstela, vUvEstela - vec2(0., e)).r) / paso;
+        espumaEstela = texture2D(uEstela, vUvEstela).g * dentro;
+      }
+
+      // Rizos capilares
+      vec2 q = vReposo + uCentro, av = uVientoDir * uT;
+      vec2 r1 = texture2D(uRizos, (q - av * .55) / 3.3).rg * 2. - 1.;
+      vec2 r2 = texture2D(uRizos, (q.yx * vec2(1., -1.) + av.yx * vec2(-.8, .8)) / 8.7).rg * 2. - 1.;
+      vec3 r3 = texture2D(uRizos, (q - av * 1.6) / 47.).rgb;
+      float racha = mix(.55, 1.35, r3.b); // el viento riza el mar a manchas
+      s += (r1 * 1.5 + r2 * 1.2) * uRizo * racha;
+      perdida += uRizo * uRizo * .5 * smoothstep(8., 130., dist);
+
+      vec3 N = normalize(vec3(-s.x, 1., -s.y));
+      float nv = dot(N, V);
+      if (nv < .03) { N = normalize(N + V * (.03 - nv)); nv = .03; }
+
+      float sigma2 = .0011 + uRizo * uRizo * .1 + perdida, sigma = sqrt(sigma2);
+      float F = .02 + .98 * pow(1. - nv, 5. * exp(-2.69 * sigma)) / (1. + 22.7 * pow(sigma, 1.5));
+
+      vec3 aLocal = vPos - uPatoPos;
+      bool cerca = dot(aLocal.xz, aLocal.xz) < 200.;
+      float sombra = 1.;
+      if (cerca) {
+        vec3 o = (uPatoInv * vec4(vPos, 1.)).xyz, d = mat3(uPatoInv) * uLuzDir;
+        sombra = sombraDe(o, d, vec3(0., 0., -.06), vec3(.64, .46, .92)) * sombraDe(o, d, vec3(0., .8, .34), vec3(.44));
+      }
+      vec3 luz = uLuz * mix(.22, 1., sombra);
+
+      // Luz que entra en el agua y vuelve a salir: crestas translúcidas a contraluz
+      float contraluz = max(0., vPos.y * .55 + .3) * pow(max(dot(uLuzDir, -V), 0.), 4.) * pow(.5 - .5 * dot(uLuzDir, N), 3.);
+      vec3 cuerpo = uProfundo * (.5 + uAmbiente)
+        + uSomero * luz * (.05 * max(dot(N, uLuzDir), 0.) + .045 * nv * nv + 2.2 * contraluz)
+        + uSomero * uAmbiente * (.05 + .05 * max(vPos.y, 0.));
+
+      vec3 R = reflect(-V, N);
+      R.y = abs(R.y) + sigma * .45;
+      R = normalize(R);
+      vec3 reflejo = cielo(R);
+
+      if (cerca) {
+        vec4 p = verPato(vPos, R);
+        if (p.w > 0.) reflejo = mix(p.rgb, reflejo, smoothstep(4., 14., p.w));
+        p = verPato(vPos, refract(-V, N, .75));
+        if (p.w > 0.) {
+          vec3 abs3 = exp(-p.w * vec3(1.5, .55, .45));
+          cuerpo = cuerpo * (1. - abs3.g * .7) + p.rgb * abs3 * .75;
+        }
+      }
+      vec3 color = mix(cuerpo, reflejo, clamp(F, 0., 1.));
+
+      // Destellos del sol o de la luna
+      vec3 H = normalize(uLuzDir + V);
+      float nh = max(dot(N, H), .001), nh2 = nh * nh, tan2 = (1. - nh2) / nh2;
+      float D = exp(-tan2 / (2. * sigma2)) / (6.2832 * sigma2 * nh2 * nh2);
+      float Fh = .02 + .98 * pow(1. - max(dot(V, H), 0.), 5.);
+      color += min(luz * Fh * D / (4. * max(nv, .12)), vec3(16.)) * smoothstep(0., .06, uLuzDir.y);
+
+      // Espuma donde las crestas se comprimen y en la estela
+      float cobertura = smoothstep(uUmbral, uUmbral + .34, max(dxx + dzz, detras * .96)) * racha;
+      cobertura = clamp(max(cobertura, espumaEstela * .95), 0., 1.);
+      if (cobertura > .004) {
+        float encaje = texture2D(uRizos, q * .21).a * .6 + texture2D(uRizos, q.yx * .67 + r1 * .02).a * .45;
+        float espuma = smoothstep(1. - cobertura, 1.32 - cobertura, encaje) * mix(.92, .6, smoothstep(40., 300., dist));
+        color = mix(color, vec3(.86, .9, .91) * (uAmbiente * .85 + luz * .3 * max(dot(N, uLuzDir), .12)), espuma);
+      }
+
+      // La niebla lleva exactamente al color del horizonte, así que no se ve la costura
+      float niebla = 1. - exp(-pow(dist * uNiebla, 1.4));
+      color = mix(color, cielo(normalize(vec3(-V.x, .004, -V.z))), niebla);
+      gl_FragColor = vec4(max(color, 0.), 1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+};
+
+/* ════════════════════════════════════════════════════════════════════════
+   8. Escena
+   ════════════════════════════════════════════════════════════════════════ */
+const lienzo = $('mar');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' });
+} catch (e) {
+  $('aviso').textContent = 'Este navegador no permite WebGL 2, necesario para dibujar el mar.';
+  throw e;
+}
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const escena = new THREE.Scene();
+const camara = new THREE.PerspectiveCamera(50, 1, 0.15, 7000);
+camara.position.set(4.3, 2.7, 7.6);
+const controles = new OrbitControls(camara, lienzo);
+Object.assign(controles, { enableDamping: true, dampingFactor: 0.07, enablePan: false, minDistance: 3.2, maxDistance: 42, minPolarAngle: 0.15, maxPolarAngle: 1.5, rotateSpeed: 0.75 });
+controles.target.set(0, 0.5, 0);
+
+const estela = new Estela();
+const mar = new Mar(estela);
+mar.configurar(ajustes, true);
+mar.avanzar(12);
+
+// Un solo juego de uniformes, compartido por todos los sombreadores.
+const color = () => ({ value: new THREE.Color() });
+const U = {
+  uOndas: { value: mar.ondas.map(() => new THREE.Vector4()) },
+  uFases: { value: mar.ondas.map(() => new THREE.Vector2()) },
+  uCentro: { value: new THREE.Vector2() }, uVientoDir: { value: new THREE.Vector2() }, uDeriva: { value: new THREE.Vector2() },
+  uEstela: { value: estela.textura }, uEstelaBase: { value: new THREE.Vector2() }, uEstelaLado: { value: estela.lado }, uEstelaN: { value: estela.n },
+  uRizos: { value: crearTexturaRizos() },
+  uT: { value: 0 }, uRizo: { value: 0.1 }, uUmbral: { value: 0.5 }, uNiebla: { value: 0.0015 },
+  uNoche: { value: 0 }, uDescubierto: { value: 0.6 }, uDisco: { value: 1 }, uLluvia: { value: 0 }, uEscala: { value: 800 },
+  uSol: { value: new V3() }, uLuna: { value: new V3() }, uLuzDir: { value: new V3(0, 1, 0) },
+  uCenit: color(), uHorizonte: color(), uBrillo: color(), uNubeLuz: color(), uNubeSombra: color(),
+  uProfundo: color(), uSomero: color(), uLuz: color(), uAmbiente: color(),
+  uPatoPos: { value: new V3() }, uPatoInv: { value: new THREE.Matrix4() },
+};
+U.uRizos.value.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+const matCielo = new THREE.ShaderMaterial({ ...CIELO, uniforms: U, side: THREE.BackSide, depthWrite: false });
+const cupula = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), matCielo);
+cupula.frustumCulled = false; cupula.renderOrder = -1;
+escena.add(cupula);
+
+/** Malla polar: 15 cm de resolución junto al pato y celdas crecientes hasta el horizonte. */
+function crearMallaMar(sectores, crecimiento) {
+  const radios = [0.01];
+  while (radios.at(-1) < 5000) radios.push(radios.at(-1) + Math.max(0.15, radios.at(-1) * crecimiento));
+  const pos = [], celda = [], idx = [];
+  radios.forEach((r, i) => {
+    const ancho = Math.max((radios[i + 1] ?? r * (1 + crecimiento)) - r, r * TAU / sectores);
+    for (let j = 0; j < sectores; j++) {
+      const a = (j + (i % 2) * 0.5) / sectores * TAU;
+      pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); celda.push(ancho);
+      if (i === radios.length - 1) continue;
+      const j2 = (j + 1) % sectores, p = i * sectores, q = p + sectores;
+      if (i % 2) idx.push(p + j, q + j2, q + j, p + j, p + j2, q + j2);
+      else idx.push(p + j, p + j2, q + j, p + j2, q + j2, q + j);
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aCelda', new THREE.Float32BufferAttribute(celda, 1));
+  g.setIndex(idx);
+  return g;
+}
+const agua = new THREE.Mesh(
+  esMovil ? crearMallaMar(200, 0.036) : crearMallaMar(280, 0.027),
+  new THREE.ShaderMaterial({ ...AGUA, uniforms: U, side: THREE.DoubleSide }));
+agua.frustumCulled = false;
+escena.add(agua);
+
+const pato = new Pato();
+pato.pos.set(0, mar.altura(0, 0) + 0.1, 0);
+pato.q.setFromAxisAngle(new V3(0, 1, 0), -0.35);
+escena.add(pato.raiz);
+const boya = new Boya();
+boya.fondear(-12.5, -14);
+escena.add(boya.raiz);
+const cuerpos = [pato, boya];
+
+const sol = new THREE.DirectionalLight('#fff', 3);
+sol.castShadow = true;
+sol.shadow.mapSize.set(1024, 1024);
+Object.assign(sol.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 1, far: 24 });
+sol.shadow.normalBias = 0.035; sol.shadow.bias = -0.0008; sol.shadow.radius = 5;
+escena.add(sol, sol.target);
+
+/* ── Gotas: salpicaduras y rociones que el viento arranca a las crestas ── */
+class Gotas {
+  constructor(max) {
+    this.max = max; this.sig = 0;
+    this.p = new Float32Array(max * 3); this.d = new Float32Array(max * 2);
+    this.lista = Array.from({ length: max }, () => ({ vx: 0, vy: 0, vz: 0, t: 0, vida: 0, tam: 0, roce: 0 }));
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aDato', new THREE.BufferAttribute(this.d, 2).setUsage(THREE.DynamicDrawUsage));
+    this.objeto = new THREE.Points(g, new THREE.ShaderMaterial({
+      uniforms: U, transparent: true, depthWrite: false,
+      vertexShader: `uniform float uEscala; attribute vec2 aDato; varying float vA;
+        void main() { vec4 m = modelViewMatrix * vec4(position, 1.); vA = aDato.y;
+          gl_Position = projectionMatrix * m; gl_PointSize = min(aDato.x * uEscala / max(-m.z, .1), 90.); }`,
+      fragmentShader: `uniform vec3 uLuz, uAmbiente; varying float vA;
+        void main() { float r = length(gl_PointCoord - .5) * 2.; float a = vA * smoothstep(1., .25, r);
+          if (a < .01) discard;
+          gl_FragColor = vec4(uAmbiente * 1.05 + uLuz * .2, a);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    }));
+    this.objeto.frustumCulled = false; this.objeto.renderOrder = 2;
+  }
+  emitir(x, y, z, vx, vy, vz, vida, tam, roce = 0.4) {
+    const i = this.sig; this.sig = (i + 1) % this.max;
+    this.p.set([x, y, z], i * 3);
+    Object.assign(this.lista[i], { vx, vy, vz, vida, tam, roce, t: 0 });
+  }
+  corona(x, y, z, fuerza, vx = 0, vz = 0) {
+    const n = Math.round(mezclar(10, 70, fuerza));
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, e = azar(0.5, 2.6) * (0.4 + fuerza), r = azar(0.3, 0.75);
+      this.emitir(x + Math.cos(a) * r, y + 0.05, z + Math.sin(a) * r,
+        Math.cos(a) * e + vx * 0.3, azar(1.2, 5.6) * (0.35 + fuerza * 0.8), Math.sin(a) * e + vz * 0.3, azar(0.6, 1.4), azar(0.03, 0.1));
+    }
+  }
+  paso(dt, viento) {
+    for (let i = 0; i < this.max; i++) {
+      const g = this.lista[i];
+      if (g.t >= g.vida) { this.d[i * 2 + 1] = 0; continue; }
+      g.t += dt;
+      g.vy -= G * dt * (g.roce > 1 ? 0.3 : 1);
+      const k = amortiguar(g.roce, dt);
+      g.vx += (viento.x - g.vx) * k; g.vz += (viento.z - g.vz) * k;
+      this.p[i * 3] += g.vx * dt; this.p[i * 3 + 1] += g.vy * dt; this.p[i * 3 + 2] += g.vz * dt;
+      const f = acotar(g.t / g.vida);
+      this.d[i * 2] = g.tam * (1 + f * (g.roce > 1 ? 3 : 0.4));
+      this.d[i * 2 + 1] = (1 - f) * Math.min(1, g.t * 20) * (g.roce > 1 ? 0.3 : 0.9);
+    }
+    this.objeto.geometry.attributes.position.needsUpdate = true;
+    this.objeto.geometry.attributes.aDato.needsUpdate = true;
+  }
+}
+const gotas = new Gotas(esMovil ? 350 : 700);
+escena.add(gotas.objeto);
+
+/* ── Lluvia del temporal, animada entera en la GPU ── */
+const uLluviaVel = { value: new V3() };
+const lluvia = (() => {
+  const n = esMovil ? 700 : 1500, p = new Float32Array(n * 6), fin = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    const s = [Math.random(), Math.random(), Math.random()];
+    p.set(s, i * 6); p.set(s, i * 6 + 3); fin[i * 2 + 1] = 1;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  g.setAttribute('aFin', new THREE.BufferAttribute(fin, 1));
+  const o = new THREE.LineSegments(g, new THREE.ShaderMaterial({
+    uniforms: { ...U, uVel: uLluviaVel }, transparent: true, depthWrite: false,
+    vertexShader: `uniform float uT; uniform vec3 uVel; attribute float aFin; varying float vA;
+      void main() { vec3 caja = vec3(26., 16., 26.);
+        vec3 q = mod(position * caja + uVel * uT - cameraPosition, caja) - caja * .5 + cameraPosition;
+        q -= uVel * .028 * aFin; vA = 1. - aFin;
+        gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.); }`,
+    fragmentShader: `uniform float uLluvia; uniform vec3 uAmbiente; varying float vA;
+      void main() { gl_FragColor = vec4(uAmbiente * 1.3 + .02, uLluvia * vA * .42);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }));
+  o.frustumCulled = false; o.visible = false; o.renderOrder = 3;
+  escena.add(o);
+  return o;
+})();
+
+/* ── Gaviotas ── */
+const gaviotas = (() => {
+  const ala = new THREE.BufferGeometry(); // brazo y punta: dos tramos con quiebro
+  ala.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.16, 0, 0, -0.16, 0.6, 0.12, 0.13, 0.6, 0.12, -0.12, 1.3, 0.02, -0.17], 3));
+  ala.setIndex([0, 2, 1, 1, 2, 3, 2, 4, 3]); ala.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ color: '#e9edf0', roughness: 0.9, side: THREE.DoubleSide });
+  const cuerpo = new THREE.SphereGeometry(1, 10, 8).scale(0.09, 0.08, 0.36);
+  return Array.from({ length: 5 }, (_, i) => {
+    const g = new THREE.Group(), der = new THREE.Mesh(ala, mat), izq = new THREE.Mesh(ala, mat);
+    izq.scale.x = -1;
+    g.add(new THREE.Mesh(cuerpo, mat), der, izq);
+    escena.add(g);
+    return { g, der, izq, radio: 13 + i * 5, alto: 7 + (i * 3.7) % 6, fase: i * 1.9, giro: i % 2 ? 1 : -1 };
+  });
+})();
+
+/* ── Migas de pan ── */
+const migas = [];
+const geoMiga = (() => {
+  const g = new THREE.IcosahedronGeometry(0.13, 1), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { // desplazamiento según la posición: no abre grietas
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), f = 1 + 0.22 * Math.sin(x * 41 + y * 23 + z * 31);
+    p.setXYZ(i, x * f * 1.2, y * f * 0.8, z * f);
+  }
+  g.computeVertexNormals();
+  return g;
+})();
+const matMiga = new THREE.MeshStandardMaterial({ color: '#d9a15a', roughness: 0.95 });
+let migasComidas = 0;
+
+function echarMiga(x, z) {
+  if (migas.length >= 7) escena.remove(migas.shift().malla);
+  const malla = new THREE.Mesh(geoMiga, matMiga);
+  malla.position.set(x, mar.altura(x, z) + 2.6, z);
+  malla.rotation.set(azar(0, 6), azar(0, 6), 0);
+  escena.add(malla);
+  migas.push({ malla, vy: 0, flota: false });
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   9. Luz: paleta interpolada según la altura del sol
+   ════════════════════════════════════════════════════════════════════════ */
+const PALETA = [
+  // grados  cénit      horizonte  brillo     nube luz   nube sombra profundo  somero
+  [-14, '#040a20', '#10203c', '#000000', '#24344f', '#0a1222', '#010812', '#0b4450'],
+  [-5,  '#162656', '#6f4d74', '#6a2a2c', '#8a5d78', '#20264a', '#02101e', '#0e4d58'],
+  [1.5, '#33549a', '#f79663', '#ff6a2c', '#ffae86', '#5c5479', '#04202f', '#137680'],
+  [12,  '#3b78c0', '#f6cfa2', '#ffb364', '#ffecd4', '#8c97b2', '#042c42', '#168a90'],
+  [32,  '#2a72c8', '#bcdcec', '#fff0d2', '#ffffff', '#a6b6ca', '#03314c', '#169498'],
+  [62,  '#1c62c0', '#aed6ec', '#fff6e4', '#ffffff', '#aab9cb', '#033450', '#16989c'],
+].map(([e, ...c]) => ({ e, c: c.map((h) => new THREE.Color(h)) }));
+const CLAVES = ['uCenit', 'uHorizonte', 'uBrillo', 'uNubeLuz', 'uNubeSombra', 'uProfundo', 'uSomero'];
+const TONOS_SOL = [new THREE.Color('#ff7a35'), new THREE.Color('#ffcf98'), new THREE.Color('#fff3df')];
+const TONO_LUNA = new THREE.Color('#a9c1ff');
+
+const direccion = (az, el, v) => {
+  az *= Math.PI / 180; el *= Math.PI / 180;
+  return v.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+};
+direccion(236, 23, U.uLuna.value);
+
+const ambiente = { tormenta: suave(13, 23, ajustes.viento), ultimo: -1, espera: 0, destino: null };
+const pmrem = new THREE.PMREMGenerator(renderer);
+const escenaCielo = new THREE.Scene();
+escenaCielo.add(new THREE.Mesh(cupula.geometry, matCielo));
+escenaCielo.children[0].frustumCulled = false;
+const gris = new THREE.Color();
+
+function actualizarLuz(dt) {
+  const a = ambiente;
+  a.tormenta += (suave(13, 23, ajustes.viento) - a.tormenta) * amortiguar(0.9, dt);
+  const elev = 62 * Math.sin(Math.PI * (ajustes.hora - 6) / 12);
+  direccion(246 + (ajustes.hora - 17.1) * 11, elev, U.uSol.value);
+
+  let i = 0;
+  while (i < PALETA.length - 2 && elev > PALETA[i + 1].e) i++;
+  const A = PALETA[i], B = PALETA[i + 1], t = acotar((elev - A.e) / (B.e - A.e));
+  CLAVES.forEach((clave, k) => {
+    const c = U[clave].value.copy(A.c[k]).lerp(B.c[k], t);
+    const lum = 0.25 * c.r + 0.6 * c.g + 0.15 * c.b;
+    const fuerza = clave === 'uSomero' ? 0.35 : clave === 'uBrillo' ? 0.9 : 0.8;
+    c.lerp(gris.setRGB(lum * 0.5, lum * 0.55, lum * 0.6), a.tormenta * fuerza);
+  });
+
+  // Una sola luz: el sol se apaga bajo el horizonte y después se enciende la luna.
+  const deDia = elev > -4, luz = U.uLuz.value;
+  if (deDia) {
+    luz.copy(TONOS_SOL[0]).lerp(TONOS_SOL[1], suave(0, 14, elev)).lerp(TONOS_SOL[2], suave(12, 38, elev));
+    luz.multiplyScalar(3.7 * suave(-4, 9, elev));
+    U.uLuzDir.value.copy(U.uSol.value);
+  } else {
+    luz.copy(TONO_LUNA).multiplyScalar(0.62 * suave(4, 11, -elev));
+    U.uLuzDir.value.copy(U.uLuna.value);
+  }
+  luz.multiplyScalar(1 - 0.72 * a.tormenta);
+  U.uNoche.value = suave(3, 12, -elev) * (1 - 0.8 * a.tormenta);
+  U.uAmbiente.value.copy(U.uCenit.value).lerp(U.uHorizonte.value, 0.5);
+  U.uDescubierto.value = mezclar(0.56, 0.24, a.tormenta);
+  U.uNiebla.value = mezclar(0.0011, 0.0062, a.tormenta);
+  U.uLluvia.value = suave(0.35, 0.95, a.tormenta);
+  lluvia.visible = U.uLluvia.value > 0.01;
+  renderer.toneMappingExposure = mezclar(0.95, 1.7, suave(0, 12, -elev));
+
+  sol.color.copy(luz); sol.intensity = 1;
+  sol.color.r = Math.max(sol.color.r, 1e-4);
+  pato.matCuerpo.emissiveIntensity = 0.05 * suave(-6, 12, elev);
+
+  // El mapa de entorno que ilumina al pato se rehace solo si el cielo ha cambiado.
+  a.espera -= dt;
+  const firma = ajustes.hora * 2 + a.tormenta * 6;
+  if (Math.abs(firma - a.ultimo) > 0.09 && a.espera <= 0) {
+    a.ultimo = firma; a.espera = 0.2;
+    U.uDisco.value = 0;
+    const nuevo = pmrem.fromScene(escenaCielo, 0.02, 0.1, 100);
+    U.uDisco.value = 1;
+    escena.environment = nuevo.texture;
+    a.destino?.dispose();
+    a.destino = nuevo;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   10. Sonido sintetizado
+   ════════════════════════════════════════════════════════════════════════ */
+class Sonido {
+  constructor() { this.ctx = null; }
+
+  /** Los navegadores solo dejan sonar tras un gesto del usuario. */
+  despertar() {
+    if (!ajustes.sonido) return;
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const c = this.ctx = new Ctx();
+    this.salida = c.createGain(); this.salida.gain.value = 0.8; this.salida.connect(c.destination);
+    const ruido = c.createBuffer(1, c.sampleRate * 4, c.sampleRate), d = ruido.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.ruido = ruido;
+    const capa = (tipo, frecuencia, Q) => {
+      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = ruido; s.loop = true; f.type = tipo; f.frequency.value = frecuencia; f.Q.value = Q; g.gain.value = 0;
+      s.connect(f).connect(g).connect(this.salida); s.start(0, Math.random() * 3);
+      return { f, g };
+    };
+    this.rumor = capa('lowpass', 420, 0.3);
+    this.silbido = capa('bandpass', 700, 1.6);
+  }
+
+  ambiente(alturaLocal, velViento) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, on = ajustes.sonido ? 1 : 0;
+    this.rumor.g.gain.setTargetAtTime(on * acotar(0.03 + mar.alturaSignificativa * 0.045 + alturaLocal * 0.02, 0.01, 0.26), t, 0.4);
+    this.rumor.f.frequency.setTargetAtTime(330 + mar.alturaSignificativa * 130 + alturaLocal * 70, t, 0.4);
+    this.silbido.g.gain.setTargetAtTime(on * (velViento / 25) ** 1.8 * 0.2, t, 0.3);
+    this.silbido.f.frequency.setTargetAtTime(330 + velViento * 26, t, 0.3);
+  }
+
+  _listo() { return this.ctx && ajustes.sonido; }
+
+  graznar(tono = 1) {
+    if (!this._listo()) return;
+    const c = this.ctx;
+    [0, 0.17].forEach((retardo, i) => {
+      const t = c.currentTime + retardo, o = c.createOscillator(), g = c.createGain(), dur = i ? 0.2 : 0.13;
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(390 * tono, t);
+      o.frequency.linearRampToValueAtTime(460 * tono, t + 0.03);
+      o.frequency.exponentialRampToValueAtTime(250 * tono, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.5, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      for (const [fr, q] of [[1050, 5], [2300, 7]]) { // dos formantes: voz nasal
+        const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fr; f.Q.value = q;
+        o.connect(f).connect(g);
+      }
+      g.connect(this.salida); o.start(t); o.stop(t + dur + 0.02);
+    });
+  }
+
+  chapotear(fuerza) {
+    if (!this._listo()) return;
+    const c = this.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.ruido; f.type = 'lowpass';
+    f.frequency.setValueAtTime(900 + 3200 * fuerza, t); f.frequency.exponentialRampToValueAtTime(260, t + 0.55);
+    g.gain.setValueAtTime(0.08 + 0.4 * fuerza, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35 + 0.4 * fuerza);
+    s.connect(f).connect(g).connect(this.salida); s.start(t, Math.random() * 3, 0.9);
+  }
+
+  campana(fuerza) {
+    if (!this._listo()) return;
+    const c = this.ctx, t = c.currentTime;
+    for (const [fr, v] of [[523, 1], [1251, 0.5], [2090, 0.25]]) {
+      const o = c.createOscillator(), g = c.createGain();
+      o.frequency.value = fr; g.gain.setValueAtTime(0.16 * v * fuerza, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+      o.connect(g).connect(this.salida); o.start(t); o.stop(t + 1.85);
+    }
+  }
+}
+const sonido = new Sonido();
+
+/* ════════════════════════════════════════════════════════════════════════
+   11. Interacción: agarrar, lanzar, apretar, remover el agua y echar migas
+   ════════════════════════════════════════════════════════════════════════ */
+const rayos = new THREE.Raycaster();
+const puntero = { ndc: new THREE.Vector2(), dentro: false, movido: false, raton: false, agua: new V3(), previo: new V3(), hayAgua: false, reciente: 0 };
+const agarre = { activo: false, id: null, brazo: new V3(), meta: new V3(), plano: new THREE.Plane(), inicio: new V3(), alza: 0, movido: false };
+let pulsacion = null;
+
+function situarPuntero(e) {
+  const r = lienzo.getBoundingClientRect();
+  puntero.ndc.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2);
+  puntero.raton = e.pointerType !== 'touch';
+  rayos.setFromCamera(puntero.ndc, camara);
+}
+
+function agarrar(punto, id) {
+  agarre.activo = true; agarre.id = id; agarre.alza = 0; agarre.movido = false;
+  agarre.brazo.copy(punto).sub(pato.pos).applyQuaternion(pato.q.clone().conjugate());
+  agarre.meta.copy(punto); agarre.inicio.copy(punto);
+  // Plano inclinado: subir el puntero aleja y levanta; bajarlo acerca y hunde.
+  const f = camara.getWorldDirection(new V3()).setY(0).normalize(), arriba = new V3(0, 1, 0);
+  const derecha = new V3().crossVectors(f, arriba), inclinado = f.multiplyScalar(Math.cos(0.9)).addScaledVector(arriba, Math.sin(0.9));
+  agarre.plano.setFromNormalAndCoplanarPoint(new V3().crossVectors(derecha, inclinado).normalize(), punto);
+  lienzo.classList.add('agarrando');
+}
+
+function moverAgarre() {
+  const p = rayos.ray.intersectPlane(agarre.plano, new V3());
+  if (!p) return;
+  const dx = p.x - agarre.inicio.x, dz = p.z - agarre.inicio.z, d = Math.hypot(dx, dz), f = d > 14 ? 14 / d : 1;
+  agarre.meta.set(agarre.inicio.x + dx * f, p.y, agarre.inicio.z + dz * f);
+}
+
+function soltar() {
+  agarre.activo = false; agarre.id = null;
+  controles.enabled = true;
+  lienzo.classList.remove('agarrando');
+  pato.vel.clampLength(0, 13);
+}
+
+// En fase de captura: hay que decidir antes que OrbitControls.
+lienzo.addEventListener('pointerdown', (e) => {
+  sonido.despertar();
+  ocultarPista();
+  if (!e.isPrimary || e.button > 0) { if (pulsacion) pulsacion.multiple = true; return; }
+  situarPuntero(e);
+  const punto = pato.tocar(rayos.ray, e.pointerType === 'touch' ? 1.25 : 1.05);
+  pulsacion = { x: e.clientX, y: e.clientY, t: performance.now(), pato: !!punto, lejos: false, multiple: false };
+  if (punto) {
+    controles.enabled = false;
+    lienzo.setPointerCapture(e.pointerId);
+    agarrar(punto, e.pointerId);
+  }
+}, { capture: true });
+
+lienzo.addEventListener('pointermove', (e) => {
+  if (!e.isPrimary) return;
+  situarPuntero(e);
+  puntero.dentro = true; puntero.movido = true;
+  if (pulsacion && Math.hypot(e.clientX - pulsacion.x, e.clientY - pulsacion.y) > (puntero.raton ? 5 : 10)) pulsacion.lejos = true;
+  if (agarre.activo) { if (pulsacion?.lejos) agarre.movido = true; moverAgarre(); }
+  else if (puntero.raton && !pulsacion) lienzo.classList.toggle('agarrable', !!pato.tocar(rayos.ray, 1.05));
+});
+
+function terminar(e, cancelado) {
+  if (!e.isPrimary) return;
+  const p = pulsacion; pulsacion = null;
+  if (agarre.activo) soltar();
+  if (!puntero.raton) puntero.dentro = false;
+  if (!p || cancelado || p.lejos || p.multiple || performance.now() - p.t > 450) return;
+  if (p.pato) return apretarPato();
+  situarPuntero(e);
+  const w = mar.cortar(rayos.ray, new V3());
+  if (w && w.distanceTo(pato.pos) < 45) echarMiga(w.x, w.z);
+}
+lienzo.addEventListener('pointerup', (e) => terminar(e, false));
+lienzo.addEventListener('pointercancel', (e) => terminar(e, true));
+lienzo.addEventListener('pointerleave', () => { puntero.dentro = false; });
+
+function apretarPato() {
+  pato.apretar();
+  sonido.graznar(azar(0.92, 1.12));
+  if (pato.hundido > 0.03) {
+    pato.vel.y += 3.6;
+    pato.omega.add(new V3(azar(-1.4, 1.4), azar(-2, 2), azar(-1.4, 1.4)));
+    estela.golpe(pato.pos.x, pato.pos.z, 0.7, -1.6, 0.5);
+  }
+}
+
+function recolocarPato() {
+  const { x, z } = controles.target;
+  pato.pos.set(x, mar.altura(x, z) + 3, z);
+  pato.vel.set(0, 0, 0); pato.omega.set(azar(-1, 1), azar(-1, 1), azar(-1, 1));
+  pato.q.setFromAxisAngle(new V3(0, 1, 0), Math.atan2(camara.position.x - x, camara.position.z - z) - 0.6);
+}
+
+/** Con el ratón, el cursor remueve el agua y empuja al pato si pasa cerca. */
+function removerAgua(dt) {
+  puntero.reciente -= dt;
+  const quieto = !puntero.dentro || !puntero.raton || pulsacion || agarre.activo;
+  if (quieto) { puntero.hayAgua = false; puntero.movido = false; return; }
+  if (!puntero.movido) return;
+  puntero.movido = false;
+  rayos.setFromCamera(puntero.ndc, camara);
+  if (!mar.cortar(rayos.ray, puntero.agua)) { puntero.hayAgua = false; return; }
+  puntero.reciente = 4;
+  if (puntero.hayAgua) {
+    const dx = puntero.agua.x - puntero.previo.x, dz = puntero.agua.z - puntero.previo.z;
+    const largo = Math.hypot(dx, dz), rapidez = Math.min(largo / Math.max(dt, 0.008), 14);
+    if (largo > 0.004 && largo < 6) {
+      const trozos = Math.min(6, Math.ceil(largo / 0.3));
+      for (let i = 1; i <= trozos; i++) {
+        const f = i / trozos;
+        estela.golpe(puntero.previo.x + dx * f, puntero.previo.z + dz * f, 0.3, -rapidez * 0.055 / Math.sqrt(trozos), rapidez > 7 ? 0.05 : 0);
+      }
+      const d = Math.hypot(pato.pos.x - puntero.agua.x, pato.pos.z - puntero.agua.z);
+      if (d < 2 && pato.hundido > 0.02) {
+        const empuje = rapidez * (1 - d / 2) * 3.2 * dt / largo;
+        pato.vel.x += dx * empuje; pato.vel.z += dz * empuje;
+        pato.omega.y += (pato.adelante.z * dx - pato.adelante.x * dz) / largo * rapidez * dt * 1.2;
+      }
+    }
+  }
+  puntero.previo.copy(puntero.agua); puntero.hayAgua = true;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   12. Panel
+   ════════════════════════════════════════════════════════════════════════ */
+const num = (x, d = 1) => x.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+const cardinal = (g) => ['norte', 'noreste', 'este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste'][Math.round(g / 45) % 8];
+const FORMATOS = {
+  viento: (v) => `${num(v)} m/s`, rumboViento: cardinal,
+  altura: (v) => `${num(v, 2)} m`, periodo: (v) => `${num(v)} s`, rumboOlas: cardinal,
+  hora: (v) => { const m = Math.round((v % 24) * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; },
+};
+
+function pintarControl(clave) {
+  const el = $(clave);
+  el.value = ajustes[clave];
+  el.style.setProperty('--p', `${(ajustes[clave] - el.min) / (el.max - el.min) * 100}%`);
+  const texto = FORMATOS[clave](ajustes[clave]);
+  $(`${clave}-v`).textContent = texto;
+  el.setAttribute('aria-valuetext', texto);
+}
+function marcarEstado() {
+  for (const b of document.querySelectorAll('[data-estado]')) {
+    const igual = Object.entries(ESTADOS[b.dataset.estado]).every(([k, v]) => Math.abs(ajustes[k] - v) < 1e-6);
+    b.setAttribute('aria-pressed', igual);
+  }
+}
+for (const clave of Object.keys(FORMATOS)) {
+  $(clave).addEventListener('input', (e) => {
+    ajustes[clave] = +e.target.value;
+    pintarControl(clave);
+    if (clave !== 'hora') { mar.configurar(ajustes); marcarEstado(); }
+  });
+  pintarControl(clave);
+}
+for (const b of document.querySelectorAll('[data-estado]')) b.addEventListener('click', () => {
+  sonido.despertar();
+  Object.assign(ajustes, ESTADOS[b.dataset.estado]);
+  Object.keys(ESTADOS.calma).forEach(pintarControl);
+  mar.configurar(ajustes); marcarEstado();
+});
+marcarEstado();
+
+$('b-tiempo').addEventListener('click', (e) => {
+  ajustes.pasaTiempo = !ajustes.pasaTiempo;
+  e.currentTarget.setAttribute('aria-pressed', ajustes.pasaTiempo);
+});
+$('b-sonido').addEventListener('click', (e) => {
+  ajustes.sonido = !ajustes.sonido;
+  e.currentTarget.setAttribute('aria-pressed', ajustes.sonido);
+  sonido.despertar();
+});
+$('b-pato').addEventListener('click', () => { sonido.despertar(); recolocarPato(); });
+
+const panel = $('panel'), pantallaEstrecha = matchMedia('(max-width: 700px)');
+function plegar(si) {
+  panel.classList.toggle('plegado', si);
+  $('b-panel').textContent = si ? 'Ajustes' : 'Ocultar';
+  $('b-panel').setAttribute('aria-expanded', !si);
+}
+$('b-panel').addEventListener('click', () => plegar(!panel.classList.contains('plegado')));
+plegar(pantallaEstrecha.matches || innerHeight < 620);
+
+addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input, button') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { sonido.despertar(); apretarPato(); } }
+});
+
+const pista = $('pista');
+function ocultarPista() { pista.classList.add('oculto'); }
+
+const BEAUFORT = [[0.3, 'Calma'], [1.6, 'Ventolina'], [3.4, 'Flojito'], [5.5, 'Flojo'], [8, 'Bonancible'], [10.8, 'Fresquito'], [13.9, 'Fresco'],
+  [17.2, 'Frescachón'], [20.8, 'Temporal'], [24.5, 'Temporal fuerte'], [28.5, 'Temporal duro']];
+const DOUGLAS = [[0.03, 'mar en calma'], [0.1, 'rizada'], [0.5, 'marejadilla'], [1.25, 'marejada'], [2.5, 'fuerte marejada'], [4, 'mar gruesa'], [Infinity, 'mar muy gruesa']];
+
+function actualizarParte() {
+  const f = Math.max(0, BEAUFORT.findIndex(([v]) => ajustes.viento < v)), h = mar.alturaSignificativa;
+  $('parte-mar').textContent = `${BEAUFORT[f][1]} (fuerza ${f}), ${DOUGLAS.find(([v]) => h < v)[1]} de ${num(h)} m`;
+  const d = camara.getWorldDirection(new V3());
+  const orientar = (id, rumbo) => { // la flecha señala hacia dónde va, vista desde la cámara
+    const [x, z] = haciaDonde(rumbo);
+    $(id).style.transform = `rotate(${Math.atan2(-x * d.z + z * d.x, x * d.x + z * d.z)}rad)`;
+  };
+  orientar('flecha-viento', ajustes.rumboViento);
+  orientar('flecha-olas', ajustes.rumboOlas);
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   13. Simulación
+   ════════════════════════════════════════════════════════════════════════ */
+const viento = new V3();
+const tmpA = new V3(), tmpB = new V3(), tmpC = new V3();
+let tiempo = 0, chapuzon = 0, choque = 0;
+
+function soplar() { // rachas: suma de senos sin periodo común
+  const racha = 1 + 0.16 * Math.sin(tiempo * 0.53) + 0.11 * Math.sin(tiempo * 1.31 + 1) + 0.07 * Math.sin(tiempo * 2.77 + 2);
+  const [x, z] = haciaDonde(ajustes.rumboViento), k = amortiguar(1.5, 1 / 60);
+  viento.x += (x * ajustes.viento * racha - viento.x) * k;
+  viento.z += (z * ajustes.viento * racha - viento.z) * k;
+}
+
+function tirarDelPato(h) {
+  // Muelle amortiguado entre el punto agarrado y el puntero: el pato cuelga y se balancea.
+  agarre.alza += ((agarre.movido ? 0.45 : 0) - agarre.alza) * amortiguar(5, h);
+  const brazo = tmpA.copy(agarre.brazo).applyQuaternion(pato.q);
+  const v = pato.velocidadEn(brazo, tmpB);
+  const meta = tmpC.copy(agarre.meta);
+  meta.y = acotar(meta.y + agarre.alza, pato.nivel - 1.3, pato.nivel + 7);
+  meta.sub(pato.pos).sub(brazo).multiplyScalar(85).addScaledVector(v, -13).clampLength(0, 140).multiplyScalar(pato.masa);
+  pato.aplicar(meta, brazo);
+}
+
+function migaCercana() {
+  let mejor = null, d = 40;
+  for (const m of migas) {
+    const e = Math.hypot(m.malla.position.x - pato.pos.x, m.malla.position.z - pato.pos.z);
+    if (e < d) { d = e; mejor = m; }
+  }
+  return mejor;
+}
+
+function nadarHacia(miga) {
+  const dx = miga.malla.position.x - pato.pos.x, dz = miga.malla.position.z - pato.pos.z, d = Math.hypot(dx, dz) || 1;
+  const a = pato.adelante, giro = (a.z * dx - a.x * dz) / d, frente = (a.x * dx + a.z * dz) / d;
+  pato.par.y += (frente < 0 ? Math.sign(giro || 1) : giro) * 0.42;
+  const f = pato.masa * mezclar(1, 4.2, acotar(frente)) * Math.min(1, pato.hundido * 6);
+  pato.fuerza.x += dx / d * f; pato.fuerza.z += dz / d * f;
+}
+
+function chocar() {
+  const n = tmpA.set(pato.pos.x - boya.pos.x, 0, pato.pos.z - boya.pos.z), d = n.length(), alcance = 1.68;
+  if (d >= alcance || d < 1e-4 || Math.abs(pato.pos.y - boya.pos.y - 0.9) > 1.9) return;
+  n.divideScalar(d);
+  pato.pos.addScaledVector(n, alcance - d);
+  const rel = tmpB.copy(pato.vel).sub(boya.vel).dot(n);
+  if (rel >= 0) return;
+  const j = -1.55 * rel / (1 / pato.masa + 1 / boya.masa);
+  pato.vel.addScaledVector(n, j / pato.masa);
+  boya.vel.addScaledVector(n, -j / boya.masa);
+  boya.omega.x -= n.z * j * 0.8; boya.omega.z += n.x * j * 0.8;
+  pato.omega.y += azar(-1, 1) * -rel;
+  if (rel < -0.7 && choque <= 0) {
+    choque = 0.5;
+    pato.apretar(Math.min(1, -rel / 5));
+    sonido.campana(Math.min(1, -rel / 4));
+  }
+}
+
+function pasoFisico(h) {
+  mar.avanzar(h);
+  const antes = pato.hundido, miga = agarre.activo ? null : migaCercana();
+  pato.fuerzas(mar, viento);
+  if (agarre.activo) tirarDelPato(h);
+  else if (miga) nadarHacia(miga);
+  boya.fuerzas(mar, viento);
+  boya.tirarDelCabo();
+  pato.integrar(h, agarre.activo ? 2.4 : 0);
+  boya.integrar(h);
+  chocar();
+
+  // Entrada brusca en el agua
+  const caida = pato.velAgua.y - pato.vel.y;
+  if (chapuzon <= 0 && antes < 0.12 && pato.hundido > antes && pato.hundido > 0.015 && caida > 2.2) {
+    const f = acotar((caida - 1.5) / 8);
+    chapuzon = 0.35;
+    estela.golpe(pato.pos.x, pato.pos.z, 0.75, -2 - 5 * f, 0.5 + 0.5 * f);
+    gotas.corona(pato.pos.x, pato.nivel, pato.pos.z, f, pato.vel.x, pato.vel.z);
+    pato.apretar(0.25 + f * 0.7); pato.pico = 0;
+    sonido.chapotear(f);
+  }
+}
+
+function moverMigas(dt) {
+  for (let i = migas.length - 1; i >= 0; i--) {
+    const m = migas[i], p = m.malla.position, y = mar.altura(p.x, p.z);
+    if (!m.flota) {
+      m.vy -= G * dt; p.y += m.vy * dt; m.malla.rotation.x += dt * 5;
+      if (p.y <= y) {
+        m.flota = true;
+        estela.golpe(p.x, p.z, 0.32, -2.2, 0.35);
+        gotas.corona(p.x, y, p.z, 0.02);
+        sonido.chapotear(0.08);
+      }
+    } else {
+      p.y = y + 0.03;
+      p.x += viento.x * 0.012 * dt; p.z += viento.z * 0.012 * dt;
+    }
+    const d = Math.hypot(p.x - pato.pos.x, p.z - pato.pos.z);
+    if (m.flota && d < 1.2 && !agarre.activo && Math.abs(pato.pos.y - y) < 1) {
+      escena.remove(m.malla); migas.splice(i, 1);
+      migasComidas++;
+      pato.apretar(0.55); sonido.graznar(1.18);
+      $('parte-migas').hidden = false;
+      $('parte-migas').textContent = migasComidas === 1 ? '1 miga comida' : `${migasComidas} migas comidas`;
+    } else if (d > 60) { escena.remove(m.malla); migas.splice(i, 1); }
+  }
+}
+
+function levantarRociones() {
+  const intentos = Math.round(mezclar(0, 9, suave(9, 22, ajustes.viento)));
+  for (let i = 0; i < intentos; i++) {
+    const a = Math.random() * TAU, r = 3 + Math.sqrt(Math.random()) * 22;
+    const x = pato.pos.x + Math.cos(a) * r, z = pato.pos.z + Math.sin(a) * r, y = mar.altura(x, z);
+    if (y < mar.alturaSignificativa * 0.42) continue; // solo desde las crestas
+    for (let k = 0; k < 3; k++)
+      gotas.emitir(x + azar(-0.4, 0.4), y + 0.05, z + azar(-0.4, 0.4), viento.x * azar(0.3, 0.7), azar(0.5, 1.8), viento.z * azar(0.3, 0.7), azar(0.5, 1.2), azar(0.1, 0.24), 2.2);
+  }
+}
+
+function volarGaviotas() {
+  const lejos = ambiente.tormenta * 40;
+  for (const v of gaviotas) {
+    const a = v.fase + tiempo * v.giro * 4.6 / v.radio, x = Math.cos(a) * v.radio, z = Math.sin(a) * v.radio;
+    v.g.position.set(controles.target.x + x - 5, v.alto + lejos + Math.sin(tiempo * 0.5 + v.fase) * 0.8, controles.target.z + z - 10);
+    v.g.rotation.set(0, Math.atan2(-Math.sin(a) * v.giro, Math.cos(a) * v.giro), v.giro * 0.3, 'YXZ');
+    const planeo = suave(-0.2, 0.5, Math.sin(tiempo * 0.45 + v.fase * 2)); // alterna aleteo y planeo
+    const ala = Math.sin(tiempo * 8 + v.fase) * 0.5 * planeo + 0.12;
+    v.der.rotation.z = ala; v.izq.rotation.z = -ala;
+    v.g.visible = ambiente.tormenta < 0.8 && U.uNoche.value < 0.5;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   14. Cámara, uniformes y bucle principal
+   ════════════════════════════════════════════════════════════════════════ */
+const calidad = { max: Math.min(devicePixelRatio || 1, esMovil ? 1.75 : 2), escala: 1, suma: 0, n: 0, subidas: 3 };
+let desvio = 0;
+
+function redimensionar() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setPixelRatio(calidad.max * calidad.escala);
+  renderer.setSize(w, h, false);
+  camara.aspect = w / h;
+  camara.fov = w < h ? 62 : 50;
+  camara.updateProjectionMatrix();
+  U.uEscala.value = h * renderer.getPixelRatio() / (2 * Math.tan(camara.fov * Math.PI / 360));
+}
+addEventListener('resize', redimensionar);
+redimensionar();
+
+/** Ajusta la resolución para mantener la fluidez en equipos modestos. */
+function vigilarRendimiento(dt) {
+  if (document.hidden || tiempo < 2) return;
+  calidad.suma += dt;
+  if (++calidad.n < 50) return;
+  const media = calidad.suma / calidad.n;
+  calidad.suma = calidad.n = 0;
+  if (media > 1 / 42 && calidad.escala > 0.45) calidad.escala = Math.max(0.45, calidad.escala * 0.84);
+  else if (media < 1 / 57 && calidad.escala < 1 && calidad.subidas-- > 0) calidad.escala = Math.min(1, calidad.escala * 1.12);
+  else return;
+  redimensionar();
+}
+
+function moverCamara(dt) {
+  if (!agarre.activo) { // sigue al pato, salvo mientras se arrastra
+    const paso = tmpA.set(pato.pos.x, 0.45 + acotar(pato.nivel, -2, 3) * 0.35, pato.pos.z).sub(controles.target);
+    paso.multiply(tmpB.set(amortiguar(2.4, dt), amortiguar(1.2, dt), amortiguar(2.4, dt)));
+    controles.target.add(paso); camara.position.add(paso);
+  }
+  controles.update();
+  const suelo = mar.altura(camara.position.x, camara.position.z) + 0.6;
+  if (camara.position.y < suelo) { camara.position.y = suelo; camara.lookAt(controles.target); }
+
+  // Con el panel abierto en el móvil, el encuadre sube para que el pato quede a la vista.
+  const meta = pantallaEstrecha.matches && !panel.classList.contains('plegado') ? 0.2 : pantallaEstrecha.matches ? 0.04 : 0;
+  if (Math.abs(meta - desvio) > 0.001) {
+    desvio += (meta - desvio) * amortiguar(7, dt);
+    camara.setViewOffset(innerWidth, innerHeight, 0, innerHeight * desvio, innerWidth, innerHeight);
+  } else if (camara.view?.enabled && camara.view.fullWidth !== innerWidth) {
+    camara.setViewOffset(innerWidth, innerHeight, 0, innerHeight * desvio, innerWidth, innerHeight);
+  }
+  camara.updateMatrixWorld();
+}
+
+function enviarUniformes() {
+  const cx = pato.pos.x, cz = pato.pos.z;
+  mar.ondas.forEach((o, i) => {
+    U.uOndas.value[i].set(o.dx, o.dz, o.k, o.amp);
+    // Fase relativa al centro de la malla: la precisión no se degrada al derivar kilómetros.
+    U.uFases.value[i].set((o.k * (o.dx * cx + o.dz * cz) - o.fase) % TAU, o.q);
+  });
+  U.uT.value = tiempo;
+  U.uCentro.value.set(cx, cz);
+  U.uEstelaBase.value.set((estela.i0 - 0.5) * estela.dx - cx, (estela.j0 - 0.5) * estela.dx - cz);
+  U.uVientoDir.value.set(...haciaDonde(ajustes.rumboViento));
+  U.uRizo.value += (0.035 + 0.011 * Math.min(ajustes.viento, 20) - U.uRizo.value) * 0.03;
+  U.uUmbral.value = mezclar(0.62, 0.27, suave(3, 23, ajustes.viento));
+  U.uPatoPos.value.copy(pato.pos);
+  U.uPatoInv.value.copy(pato.inversa);
+  uLluviaVel.value.set(ajustes.viento * U.uVientoDir.value.x * 0.6, -15, ajustes.viento * U.uVientoDir.value.y * 0.6);
+  sol.target.position.copy(pato.pos);
+  sol.position.copy(pato.pos).addScaledVector(U.uLuzDir.value, 12);
+}
+
+function elegirFoco() {
+  const miga = migaCercana();
+  if (agarre.activo) return camara.position;
+  if (miga) return miga.malla.position;
+  if (puntero.reciente > 0) return puntero.agua;
+  return camara.position;
+}
+
+let previo = performance.now(), proximoParte = 0;
+function cuadro(ahora) {
+  const real = Math.max(0.001, (ahora - previo) / 1000), dt = Math.min(real, 0.07);
+  previo = ahora; tiempo += dt; chapuzon -= dt; choque -= dt;
+
+  if (ajustes.pasaTiempo) { ajustes.hora = (ajustes.hora + dt * 0.16) % 24; pintarControl('hora'); }
+  soplar();
+  removerAgua(dt);
+  if (agarre.activo) { rayos.setFromCamera(puntero.ndc, camara); moverAgarre(); }
+
+  const pasos = Math.ceil(dt / 0.009);
+  for (let i = 0; i < pasos; i++) pasoFisico(dt / pasos);
+  if (!pato.sano) { pato.q.identity(); recolocarPato(); }
+  estela.centrar(pato.pos.x, pato.pos.z);
+  estela.paso(dt, cuerpos);
+  estela.subir();
+
+  // La deriva no tiene fin: si la boya queda atrás, espera otra más adelante.
+  if (Math.hypot(boya.pos.x - pato.pos.x, boya.pos.z - pato.pos.z) > 85) {
+    const a = Math.atan2(viento.z, viento.x) + azar(-0.5, 0.5);
+    boya.fondear(pato.pos.x + Math.cos(a) * 78, pato.pos.z + Math.sin(a) * 78);
+  }
+
+  moverMigas(dt);
+  levantarRociones();
+  gotas.paso(dt, viento);
+  pato.animar(dt, tiempo, elegirFoco());
+  boya.animar(tiempo, U.uNoche.value);
+  volarGaviotas();
+  U.uDeriva.value.x -= viento.x * dt * 0.0012; U.uDeriva.value.y -= viento.z * dt * 0.0012;
+
+  actualizarLuz(dt);
+  moverCamara(dt);
+  enviarUniformes();
+  renderer.render(escena, camara);
+
+  if (tiempo > proximoParte) {
+    proximoParte = tiempo + 0.2;
+    actualizarParte();
+    sonido.ambiente(pato.nivel, viento.length());
+  }
+  vigilarRendimiento(real);
+}
+
+renderer.setAnimationLoop((ahora) => {
+  cuadro(ahora);
+  if ($('aviso') && !$('aviso').classList.contains('oculto')) {
+    $('aviso').classList.add('oculto');
+    pista.classList.remove('oculto');
+    setTimeout(ocultarPista, 11000);
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  previo = performance.now();
+  if (sonido.ctx) document.hidden ? sonido.ctx.suspend() : sonido.despertar();
+});
+</script>
+</body>
+</html>

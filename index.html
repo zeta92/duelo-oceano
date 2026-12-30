@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Duelo de océanos — Sonnet 5.6 vs Sonnet 5.5 vs Gemini 4 Hydrogen</title>
+<title>Duelo de océanos — Opus 5.6 vs Sonnet 5.6 vs Sonnet 5.5 vs Gemini 4 Hydrogen</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh; color: #e8f2f7; padding: 32px 20px;
     font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    display: grid; place-items: center;
+    display: grid; grid-template-columns: minmax(0, 1fr); place-items: center;
     background: #050f16 radial-gradient(65% 55% at 50% 0%, #0d3a52 0%, #050f16 72%);
   }
   main { width: min(940px, 100%); }
   h1 { font-size: clamp(26px, 5vw, 40px); margin: 0 0 6px; letter-spacing: -0.02em; }
   .sub { color: #93aebd; margin: 0 0 28px; font-size: 15px; }
-  .cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
   a.card {
     display: block; text-decoration: none; color: inherit; padding: 20px; border-radius: 14px;
     border: 1px solid #1d3d4e; background: linear-gradient(180deg, #0b1e29, #071520);
@@ -35,6 +35,7 @@
   th, td { padding: 5px 8px; border-bottom: 1px solid #1d3d4e; text-align: center; }
   th:first-child, td:first-child { text-align: left; }
   th { color: #93aebd; font-weight: 600; }
+  @media (max-width: 480px) { table { font-size: 12.5px; } th, td { padding: 5px 3px; } }
   .note { margin: 10px 0 0; font-size: 13.5px; color: #93aebd; }
   code { background: #0f2530; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
 </style>
@@ -42,7 +43,7 @@
 <body>
 <main>
   <h1>Duelo de océanos</h1>
-  <p class="sub">Mismo encargo, tres modelos, juez ciego. Escena 3D de océano con Three.js: olas con físicas, pato de goma que flota, se arrastra y reacciona al cursor, controles de viento y oleaje, cámara orbitable y móvil.</p>
+  <p class="sub">Mismo encargo, cuatro modelos, juez ciego. Escena 3D de océano con Three.js: olas con físicas, pato de goma que flota, se arrastra y reacciona al cursor, controles de viento y oleaje, cámara orbitable y móvil.</p>
 
   <div class="cards">
     <a class="card" href="a/">
@@ -60,26 +61,37 @@
       <div class="name">Claude Sonnet 5.6</div>
       <div class="meta">77 KB · Gerstner por espectro · pan, graznidos, temporal</div>
     </a>
+    <a class="card" href="d/">
+      <div class="tag">Reto D · Tercera ronda</div>
+      <div class="name">Claude Opus 5.6 (high)</div>
+      <div class="meta">99 KB · Gerstner JONSWAP · estelas, gaviotas, migas</div>
+    </a>
   </div>
 
   <div class="verdict">
-    <h2>Segunda ronda · veredicto ciego</h2>
-    <p style="margin:0 0 10px"><strong>Gana C (Sonnet 5.6)</strong> · 44 / 50 frente a 30 / 50 de B (Hydrogen) y 20 / 50 de A (Sonnet 5.5).</p>
+    <h2>Tercera ronda · veredicto ciego</h2>
+    <p style="margin:0 0 10px"><strong>Gana D (Opus 5.6)</strong> · 45,5 / 50 frente a 44 de C (Sonnet 5.6), 29,5 de B (Hydrogen) y 23,5 de A (Sonnet 5.5).</p>
     <div class="scroll">
       <table>
-        <tr><th>Criterio</th><th>C · 5.6</th><th>B · Hydrogen</th><th>A · 5.5</th></tr>
-        <tr><td>Cumplimiento</td><td>9</td><td>7</td><td>3</td></tr>
-        <tr><td>Creatividad</td><td>9</td><td>6</td><td>5</td></tr>
-        <tr><td>Calidad visual</td><td>9</td><td>7</td><td>5</td></tr>
-        <tr><td>Física e interacción</td><td>9</td><td>4</td><td>2</td></tr>
-        <tr><td>Código y rendimiento</td><td>8</td><td>6</td><td>5</td></tr>
+        <tr><th>Criterio</th><th>D · Opus</th><th>C · Sonnet 5.6</th><th>B · Gem.</th><th>A · Sonnet 5.5</th></tr>
+        <tr><td>Cumplimiento</td><td>10</td><td>9,5</td><td>7</td><td>5</td></tr>
+        <tr><td>Creatividad</td><td>9</td><td>9</td><td>6,5</td><td>6</td></tr>
+        <tr><td>Calidad visual</td><td>9</td><td>8</td><td>6</td><td>5,5</td></tr>
+        <tr><td>Física e interacción</td><td>9</td><td>8,5</td><td>4</td><td>2</td></tr>
+        <tr><td>Código y rendimiento</td><td>8,5</td><td>9</td><td>6</td><td>5</td></tr>
+        <tr><th>Total</th><th>45,5</th><th>44</th><th>29,5</th><th>23,5</th></tr>
       </table>
     </div>
     <ul>
-      <li>Sonnet 5.6: el pato flota estable incluso al máximo, mira el cursor, se asusta y come pan. Es la más pesada de las tres y, en móvil, su panel abierto tapa el 56 % de la pantalla.</li>
-      <li>Hydrogen: el arrastre es muy preciso, pero el pato rebota y sale volando sin que nadie lo toque.</li>
-      <li>Sonnet 5.5: el pato vuelca a los pocos segundos y se queda bajo el agua. El par que debía enderezarlo tiene el signo invertido.</li>
+      <li>Opus 5.6: el mar más convincente, con reflejo del pato y estela. Visto desde arriba queda casi liso, y en móvil el panel abierto tapa el 54 % de la pantalla.</li>
+      <li>Sonnet 5.6: mucho carácter y más ligera. Mar más plano y repetitivo; con el panel abierto en móvil el pato queda casi tapado.</li>
+      <li>Hydrogen y Sonnet 5.5: siguen con los fallos de flotación (el pato salta por el aire en B y vuelca en A).</li>
     </ul>
+  </div>
+
+  <div class="verdict">
+    <h2>Segunda ronda · entra Sonnet 5.6</h2>
+    <p style="margin:0">Ganó C (Sonnet 5.6) con 44 / 50, frente a 30 de B y 20 de A. Destapó el fallo de A: el par que debía enderezar el pato tiene el signo invertido.</p>
   </div>
 
   <div class="verdict">
@@ -93,7 +105,7 @@
     <p class="note">Corrección: la segunda ronda, probando las entregas en ejecución, encontró el fallo de flotación de A que aquí no se detectó.</p>
   </div>
 
-  <footer>En la segunda ronda el juez fue también Sonnet 5.6 (posible sesgo a su favor) y C se hizo de una sola pasada, sin probarla, con el encargo reconstruido a partir del resumen de arriba. Las tres son un único <code>index.html</code> con Three.js por import map desde CDN. Funcionan en móvil. Capturas hechas sin GPU, así que se ven más bastas de lo que son.</footer>
+  <footer>En las rondas segunda y tercera el juez fue Sonnet 5.6, que también compite (posible sesgo). C y D se hicieron de una sola pasada, sin probarlas, con el mismo encargo, reconstruido a partir del resumen de arriba. Las cuatro son un único <code>index.html</code> con Three.js por import map desde CDN. Funcionan en móvil. Capturas hechas sin GPU, así que se ven más bastas de lo que son.</footer>
 </main>
 </body>
 </html>

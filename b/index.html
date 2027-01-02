@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Océano 3D &amp; Pato de Goma</title>
+  <title>3D Ocean &amp; Rubber Duck</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='52' font-size='52'>🦆</text></svg>" />
   <style>
     :root {
@@ -286,27 +286,27 @@
     <div class="hud-header">
       <div class="hud-title-wrap">
         <span class="hud-dot"></span>
-        <span class="hud-title">Control del Océano</span>
+        <span class="hud-title">Ocean Control</span>
       </div>
       <div class="hud-actions">
-        <button class="icon-btn" id="btn-sound" title="Activar/silenciar sonido" aria-label="Sonido">🔇</button>
-        <button class="icon-btn" id="btn-center" title="Centrar pato y cámara" aria-label="Centrar">🦆</button>
-        <button class="icon-btn" id="btn-toggle" title="Mostrar u ocultar controles" aria-label="Plegar">▾</button>
+        <button class="icon-btn" id="btn-sound" title="Toggle sound" aria-label="Sound">🔇</button>
+        <button class="icon-btn" id="btn-center" title="Center duck and camera" aria-label="Center">🦆</button>
+        <button class="icon-btn" id="btn-toggle" title="Show or hide controls" aria-label="Collapse">▾</button>
       </div>
     </div>
 
     <div class="hud-body" id="hud-body">
       <div class="control-row">
         <div class="control-label">
-          <span>Fuerza del viento</span>
-          <span class="control-value" id="val-wind">12 nudos</span>
+          <span>Wind strength</span>
+          <span class="control-value" id="val-wind">12 knots</span>
         </div>
         <input type="range" id="ctrl-wind" min="0" max="1" step="0.01" value="0.42" />
       </div>
 
       <div class="control-row">
         <div class="control-label">
-          <span>Altura del oleaje</span>
+          <span>Wave height</span>
           <span class="control-value" id="val-height">1.15 m</span>
         </div>
         <input type="range" id="ctrl-height" min="0.08" max="2.8" step="0.02" value="1.15" />
@@ -314,7 +314,7 @@
 
       <div class="control-row">
         <div class="control-label">
-          <span>Picado y espuma</span>
+          <span>Chop and foam</span>
           <span class="control-value" id="val-chop">52%</span>
         </div>
         <input type="range" id="ctrl-chop" min="0" max="1" step="0.01" value="0.52" />
@@ -322,43 +322,43 @@
 
       <div class="control-row">
         <div class="control-label">
-          <span>Hora del día</span>
-          <span class="control-value" id="val-time">17:45 · Atardecer</span>
+          <span>Time of day</span>
+          <span class="control-value" id="val-time">17:45 · Sunset</span>
         </div>
         <input type="range" id="ctrl-time" min="0" max="1" step="0.005" value="0.74" />
       </div>
 
       <div class="control-row">
         <div class="control-label">
-          <span>Dirección del viento</span>
-          <span class="control-value" id="val-dir">215° SO</span>
+          <span>Wind direction</span>
+          <span class="control-value" id="val-dir">215° SW</span>
         </div>
         <input type="range" id="ctrl-dir" min="0" max="360" step="1" value="215" />
       </div>
 
       <div class="hud-footer">
-        <span>Toca o arrastra el pato</span>
-        <span>Orbita con 1 dedo / ratón</span>
+        <span>Tap or drag the duck</span>
+        <span>Orbit with 1 finger / mouse</span>
       </div>
     </div>
   </aside>
 
-  <div class="hint-pill" id="hint-pill">Pulsa el pato para hacerlo saltar · Arrástralo sobre las olas · Orbita la cámara</div>
+  <div class="hint-pill" id="hint-pill">Tap the duck to make it jump · Drag it over the waves · Orbit the camera</div>
 
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     // =========================================================
-    // 1. PARÁMETROS DE ESTADO Y CONTROLES UI
+    // 1. STATE PARAMETERS AND UI CONTROLS
     // =========================================================
     const state = {
-      wind: 0.42,          // 0..1 (fuerza del viento)
-      waveHeight: 1.15,    // metros de amplitud base
-      choppiness: 0.52,    // 0..1 (steepness + espuma)
-      timeOfDay: 0.74,     // 0..1 (0 = medianoche, 0.25 = amanecer, 0.5 = mediodía, 0.75 = atardecer)
-      windAngleDeg: 215,   // 0..360 grados
-      wavePhase: 0,        // integral acumulada para no saltar fase al mover el viento
+      wind: 0.42,          // 0..1 (wind strength)
+      waveHeight: 1.15,    // base amplitude in meters
+      choppiness: 0.52,    // 0..1 (steepness + foam)
+      timeOfDay: 0.74,     // 0..1 (0 = midnight, 0.25 = sunrise, 0.5 = noon, 0.75 = sunset)
+      windAngleDeg: 215,   // 0..360 degrees
+      wavePhase: 0,        // accumulated integral so phase doesn't jump when the wind changes
       elapsed: 0
     };
 
@@ -380,7 +380,7 @@
     const valTime = document.getElementById('val-time');
     const valDir = document.getElementById('val-dir');
 
-    // Evitar que los eventos en el panel interfieran con OrbitControls
+    // Keep panel events from interfering with OrbitControls
     ['pointerdown', 'touchstart', 'wheel'].forEach(evt => {
       hudEl.addEventListener(evt, e => e.stopPropagation(), { passive: true });
     });
@@ -394,22 +394,22 @@
       const totalMinutes = Math.round(t * 24 * 60) % (24 * 60);
       const hh = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
       const mm = String(totalMinutes % 60).padStart(2, '0');
-      let phase = 'Noche';
-      if (t >= 0.21 && t < 0.32) phase = 'Amanecer';
-      else if (t >= 0.32 && t < 0.68) phase = 'Día';
-      else if (t >= 0.68 && t < 0.81) phase = 'Atardecer';
+      let phase = 'Night';
+      if (t >= 0.21 && t < 0.32) phase = 'Sunrise';
+      else if (t >= 0.32 && t < 0.68) phase = 'Day';
+      else if (t >= 0.68 && t < 0.81) phase = 'Sunset';
       return `${hh}:${mm} · ${phase}`;
     }
 
     function formatCompass(deg) {
-      const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+      const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
       const idx = Math.round(((deg % 360) / 45)) % 8;
       return `${Math.round(deg)}° ${dirs[idx]}`;
     }
 
     function syncLabels() {
       const knots = Math.round(state.wind * 34);
-      valWind.textContent = `${knots} nudos`;
+      valWind.textContent = `${knots} knots`;
       valHeight.textContent = `${state.waveHeight.toFixed(2)} m`;
       valChop.textContent = `${Math.round(state.choppiness * 100)}%`;
       valTime.textContent = formatTimeLabel(state.timeOfDay);
@@ -440,11 +440,11 @@
 
     syncLabels();
 
-    // Ocultar la pista tras unos segundos o al primer toque en canvas
+    // Hide the hint after a few seconds or on the first canvas touch
     setTimeout(() => hintPill.classList.add('hidden'), 9000);
 
     // =========================================================
-    // 2. AUDIO PROCEDURAL (WEB AUDIO API, SIN ARCHIVOS)
+    // 2. PROCEDURAL AUDIO (WEB AUDIO API, NO FILES)
     // =========================================================
     const sound = {
       enabled: false,
@@ -471,7 +471,7 @@
         if (!AudioCtx) return;
         this.ctx = new AudioCtx();
 
-        // Ruido rosa/marrón para el oleaje continuo
+        // Pink/brown noise for the continuous sound of the waves
         const bufferSize = this.ctx.sampleRate * 3;
         const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
         const data = buffer.getChannelData(0);
@@ -591,7 +591,7 @@
     btnSound.addEventListener('click', () => sound.toggle());
 
     // =========================================================
-    // 3. ESCENA, CÁMARA, RENDERER Y ORBIT CONTROLS
+    // 3. SCENE, CAMERA, RENDERER AND ORBIT CONTROLS
     // =========================================================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
@@ -621,7 +621,7 @@
     controls.target.set(0, 0.45, 0);
     controls.update();
 
-    // Iluminación principal
+    // Main lighting
     const sunLight = new THREE.DirectionalLight(0xfff0d6, 2.8);
     scene.add(sunLight);
 
@@ -633,7 +633,7 @@
     scene.add(rimFill);
 
     // =========================================================
-    // 4. CIELO PROCEDURAL Y ATMÓSFERA DINÁMICA
+    // 4. PROCEDURAL SKY AND DYNAMIC ATMOSPHERE
     // =========================================================
     const skyUniforms = {
       uSunDir: { value: new THREE.Vector3(0.4, 0.3, -0.8).normalize() },
@@ -690,13 +690,13 @@
           float horizonMix = pow(1.0 - clamp(elev, 0.0, 1.0), 2.4);
           vec3 col = mix(uZenithColor, uHorizonColor, horizonMix);
 
-          // Brillo atmosférico alrededor del sol / luna
+          // Atmospheric glow around the sun / moon
           float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
           float halo = pow(sunDot, 7.0) * 0.45 + pow(sunDot, 48.0) * 0.65;
           float disc = smoothstep(0.9985, 0.9996, sunDot) * 4.5;
           col += uSunColor * (halo + disc);
 
-          // Nubes suaves sutiles en la bóveda
+          // Soft, subtle clouds across the sky dome
           if (dir.y > 0.02) {
             vec2 uv = dir.xz / (dir.y + 0.22);
             float n = noise3(vec3(uv * 1.4 + vec2(uTime * 0.012, 0.0), 1.7));
@@ -707,7 +707,7 @@
             col = mix(col, cloudCol, cloud * 0.36);
           }
 
-          // Estrellas en la noche
+          // Stars at night
           if (uNightFactor > 0.05 && dir.y > 0.0) {
             vec3 starGrid = floor(dir * 260.0);
             float starVal = hash(starGrid);
@@ -728,12 +728,12 @@
     scene.add(skyMesh);
 
     // =========================================================
-    // 5. MOTOR DE OLAS GERSTNER (SINCRONIZADO GPU <-> CPU)
+    // 5. GERSTNER WAVE ENGINE (GPU <-> CPU IN SYNC)
     // =========================================================
     const NUM_WAVES = 6;
     const MAX_RIPPLES = 8;
 
-    // Configuración base de cada tren de olas:
+    // Base configuration of each wave train:
     // [offsetDeg, wavelength, baseAmpWeight, chopWeight]
     const WAVE_SPECS = [
       { offsetDeg:   0, wavelength: 26.0, ampW: 0.42, chopW: 0.55 },
@@ -744,7 +744,7 @@
       { offsetDeg:  14, wavelength:  2.2, ampW: 0.028, chopW: 1.25 }
     ];
 
-    // Datos compactos compartidos entre CPU y GPU
+    // Compact data shared between CPU and GPU
     const waveData = Array.from({ length: NUM_WAVES }, () => ({
       dx: 1, dz: 0, amp: 0, k: 1, steepness: 0, speed: 1
     }));
@@ -752,7 +752,7 @@
     const uWaveDirAmp = Array.from({ length: NUM_WAVES }, () => new THREE.Vector4());
     const uWaveSteepSpeed = Array.from({ length: NUM_WAVES }, () => new THREE.Vector4());
 
-    // Anillos de salpicadura/estela en el agua: (x, z, age, strength)
+    // Splash/wake rings on the water: (x, z, age, strength)
     const ripples = Array.from({ length: MAX_RIPPLES }, () => ({
       active: false, x: 0, z: 0, age: 0, strength: 0
     }));
@@ -774,7 +774,7 @@
       const windFactor = 0.35 + 1.15 * state.wind;
       const chopBase = 0.12 + 0.76 * state.choppiness;
 
-      // Calculamos amplitudes y aseguramos suma(Q_i * k_i * A_i) <= 0.85 para cero auto-intersección
+      // Compute amplitudes and keep sum(Q_i * k_i * A_i) <= 0.85 for zero self-intersection
       let steepnessSum = 0;
       for (let i = 0; i < NUM_WAVES; i++) {
         const spec = WAVE_SPECS[i];
@@ -783,7 +783,7 @@
         const dz = Math.sin(angle);
         const k = (2 * Math.PI) / spec.wavelength;
 
-        // Las olas cortas dependen más intensamente del viento
+        // Short waves depend more strongly on the wind
         const windScale = i < 3
           ? (0.62 + 0.50 * state.wind)
           : (0.20 + 1.35 * state.wind);
@@ -791,7 +791,7 @@
         const amp = state.waveHeight * spec.ampW * windScale;
         const speed = Math.sqrt(9.81 / k) * (0.7 + 0.45 * windFactor);
 
-        // Steepness deseada antes de normalizar
+        // Desired steepness before normalizing
         const rawQ = chopBase * spec.chopW / Math.max(0.001, k * amp * NUM_WAVES);
         const clampedQ = Math.min(rawQ, 0.82 / Math.max(0.001, k * amp * NUM_WAVES));
 
@@ -819,7 +819,7 @@
       }
     }
 
-    // Evalúa el desplazamiento Gerstner exacto en un punto semilla (x0, z0)
+    // Evaluates the exact Gerstner displacement at a seed point (x0, z0)
     function evaluateGerstnerAtSeed(x0, z0, phase) {
       let px = x0;
       let pz = z0;
@@ -828,7 +828,7 @@
       let vz = 0;
       let vy = 0;
 
-      // Vectores tangentes para calcular la normal exacta
+      // Tangent vectors to compute the exact normal
       let txX = 1, txY = 0, txZ = 0;
       let tzX = 0, tzY = 0, tzZ = 1;
 
@@ -869,7 +869,7 @@
       return { x: px, y: py, z: pz, nx, ny, nz, vx, vy, vz };
     }
 
-    // Invierte el desplazamiento horizontal (2 iteraciones) para conocer la altura exacta en (worldX, worldZ)
+    // Inverts the horizontal displacement (2 iterations) to get the exact height at (worldX, worldZ)
     function sampleOceanSurface(worldX, worldZ, phase) {
       let sx = worldX;
       let sz = worldZ;
@@ -881,7 +881,7 @@
       sz = worldZ - (res.z - sz);
       res = evaluateGerstnerAtSeed(sx, sz, phase);
 
-      // Suma contribución vertical de anillos activos
+      // Add the vertical contribution of active rings
       let rippleY = 0;
       for (let i = 0; i < MAX_RIPPLES; i++) {
         const r = ripples[i];
@@ -899,14 +899,14 @@
     }
 
     // =========================================================
-    // 6. MALLA DE OCÉANO DE DENSIDAD ADAPTATIVA + SHADERS
+    // 6. ADAPTIVE-DENSITY OCEAN MESH + SHADERS
     // =========================================================
     function buildOceanGeometry(size = 380, segments = 220) {
       const geo = new THREE.PlaneGeometry(1, 1, segments, segments);
       geo.rotateX(-Math.PI / 2);
       const pos = geo.attributes.position;
       const half = size * 0.5;
-      // Distribución no lineal: muy densa cerca del pato (centro) y amplia hasta el horizonte
+      // Non-linear distribution: very dense near the duck (center), wide out to the horizon
       for (let i = 0; i < pos.count; i++) {
         const u = pos.getX(i) * 2.0; // -1..1
         const v = pos.getZ(i) * 2.0; // -1..1
@@ -989,7 +989,7 @@
             tangentZ += vec3(-qwa * d.x * d.y * s, wa * d.y * c, -qwa * d.y * d.y * s);
           }
 
-          // Ondas concéntricas interactivas (estela del pato / salpicaduras)
+          // Interactive concentric ripples (duck wake / splashes)
           float rippleFoam = 0.0;
           for (int i = 0; i < MAX_RIPPLES; i++) {
             vec4 r = uRipples[i];
@@ -1001,7 +1001,7 @@
               float wave = sin((dist - ringR) * 4.6);
               p.y += wave * 0.14 * band;
 
-              // Perturbar tangentes sutilmente para reflejos del anillo
+              // Subtly perturb the tangents for ring reflections
               vec2 rDir = dist > 0.001 ? delta / dist : vec2(1.0, 0.0);
               float slope = cos((dist - ringR) * 4.6) * 0.65 * band;
               tangentX.y += slope * rDir.x;
@@ -1074,7 +1074,7 @@
           float dist = length(viewVec);
           vec3 V = viewVec / max(dist, 0.0001);
 
-          // Micro-rizos procedurales movidos por el viento (sin aliasing lejano)
+          // Procedural wind-driven micro-ripples (no distant aliasing)
           float detailFade = exp(-dist * 0.016);
           vec2 flow1 = vWorldPos.xz * 0.85 - uWindDir * uTime * (0.4 + uWindStrength * 1.4);
           vec2 flow2 = vWorldPos.xz * 1.95 + vec2(-uWindDir.y, uWindDir.x) * uTime * (0.25 + uWindStrength * 0.9);
@@ -1086,16 +1086,16 @@
           vec3 microN = vec3((h0 - hx) * rippleAmp * 12.0, 1.0, (h0 - hz) * rippleAmp * 12.0);
           vec3 N = normalize(vNormal + vec3(microN.x, 0.0, microN.z));
 
-          // Fresnel de Schlick
+          // Schlick's Fresnel
           float cosTheta = clamp(dot(N, V), 0.0, 1.0);
           float fresnel = 0.02 + 0.98 * pow(1.0 - cosTheta, 5.0);
 
-          // Color de reflejo del cielo
+          // Sky reflection color
           vec3 R = reflect(-V, N);
           float skyGrad = pow(1.0 - clamp(R.y, 0.0, 1.0), 2.4);
           vec3 skyRefl = mix(uSkyZenith, uSkyHorizon, skyGrad);
 
-          // Color base del agua + dispersión subsuperficial (brillo turquesa en crestas)
+          // Base water color + subsurface scattering (turquoise glow on crests)
           vec3 L = normalize(uSunDir);
           float backLight = pow(clamp(dot(V, -L + N * 0.45), 0.0, 1.0), 3.0);
           float sss = clamp(vSubsurface * (0.45 + 0.85 * backLight), 0.0, 1.0);
@@ -1104,19 +1104,19 @@
 
           vec3 col = mix(waterBody, skyRefl, clamp(fresnel * 0.92, 0.0, 0.96));
 
-          // Destello especular del sol / luna sobre el agua
+          // Specular glint of the sun / moon on the water
           vec3 H = normalize(L + V);
           float specPower = mix(220.0, 65.0, uWindStrength);
           float spec = pow(max(dot(N, H), 0.0), specPower);
           float glitter = pow(max(dot(N, H), 0.0), 900.0) * 2.8;
           col += uSunColor * (spec * 1.15 + glitter) * smoothstep(-0.08, 0.12, L.y);
 
-          // Espuma en crestas, por viento fuerte, anillos de estela y contacto con el pato
+          // Foam on crests, from strong wind, wake rings and contact with the duck
           float foamTex = fbm(vWorldPos.xz * 1.35 - uWindDir * uTime * 0.55);
           float crestThreshold = mix(0.95, 0.44, clamp(uChop * 0.72 + uWindStrength * 0.45, 0.0, 1.0));
           float crestFoam = smoothstep(crestThreshold, crestThreshold + 0.35, vCrestFoam + foamTex * 0.42);
 
-          // Anillo suave de espuma pegado al pato
+          // Soft foam ring hugging the duck
           float duckDist = length(vWorldPos.xz - uDuckPos.xz);
           float duckHeightProx = 1.0 - smoothstep(0.0, 0.85, abs(uDuckPos.y - vWorldPos.y));
           float duckContact = smoothstep(0.95, 0.48, duckDist) * smoothstep(0.18, 0.45, duckDist) * duckHeightProx;
@@ -1128,7 +1128,7 @@
           foamColor *= mix(1.0, 0.32, uNightFactor);
           col = mix(col, foamColor, totalFoam * 0.85);
 
-          // Niebla atmosférica hacia el horizonte
+          // Atmospheric fog towards the horizon
           float fogFactor = 1.0 - exp(-pow(dist * 0.0068, 2.0));
           col = mix(col, uSkyHorizon, clamp(fogFactor, 0.0, 1.0));
 
@@ -1144,7 +1144,7 @@
     scene.add(oceanMesh);
 
     // =========================================================
-    // 7. CONSTRUCCIÓN DEL PATO DE GOMA + OBJETOS FLOTANTES
+    // 7. BUILDING THE RUBBER DUCK + FLOATING OBJECTS
     // =========================================================
     function createRubberDuck() {
       const root = new THREE.Group();
@@ -1181,21 +1181,21 @@
         opacity: 0.52
       });
 
-      // Cuerpo principal redondeado
+      // Rounded main body
       const bodyGeo = new THREE.SphereGeometry(0.56, 32, 24);
       const body = new THREE.Mesh(bodyGeo, yellowMat);
       body.scale.set(0.92, 0.74, 1.18);
       body.position.set(0, 0.10, -0.04);
       visual.add(body);
 
-      // Pecho / cuello suave
+      // Soft chest / neck
       const neckGeo = new THREE.SphereGeometry(0.27, 24, 18);
       const neck = new THREE.Mesh(neckGeo, yellowMat);
       neck.scale.set(0.9, 1.15, 0.95);
       neck.position.set(0, 0.36, 0.30);
       visual.add(neck);
 
-      // Cola respingona clásica
+      // Classic perky tail
       const tailGeo = new THREE.ConeGeometry(0.24, 0.46, 22);
       const tail = new THREE.Mesh(tailGeo, yellowMat);
       tail.rotation.x = -Math.PI * 0.36;
@@ -1203,13 +1203,13 @@
       tail.position.set(0, 0.30, -0.62);
       visual.add(tail);
 
-      // Cabeza
+      // Head
       const headGeo = new THREE.SphereGeometry(0.32, 28, 22);
       const head = new THREE.Mesh(headGeo, yellowMat);
       head.position.set(0, 0.64, 0.34);
       visual.add(head);
 
-      // Copete simpático en la coronilla
+      // Cute tuft on the crown
       const tuftGeo = new THREE.ConeGeometry(0.065, 0.16, 12);
       const tuft1 = new THREE.Mesh(tuftGeo, yellowMat);
       tuft1.position.set(0, 0.97, 0.30);
@@ -1222,7 +1222,7 @@
       tuft2.rotation.set(-0.5, 0, 0.3);
       visual.add(tuft2);
 
-      // Pico (parte superior e inferior)
+      // Beak (upper and lower parts)
       const upperBeakGeo = new THREE.SphereGeometry(0.18, 22, 16);
       const upperBeak = new THREE.Mesh(upperBeakGeo, beakMat);
       upperBeak.scale.set(1.18, 0.38, 1.25);
@@ -1237,7 +1237,7 @@
       lowerBeak.rotation.x = -0.06;
       visual.add(lowerBeak);
 
-      // Ojos y mejillas
+      // Eyes and cheeks
       [-1, 1].forEach(side => {
         const eye = new THREE.Mesh(new THREE.SphereGeometry(0.056, 16, 14), eyeDarkMat);
         eye.position.set(side * 0.175, 0.72, 0.565);
@@ -1252,7 +1252,7 @@
         cheek.position.set(side * 0.24, 0.61, 0.50);
         visual.add(cheek);
 
-        // Alas esculpidas a los lados
+        // Sculpted wings on the sides
         const wingGeo = new THREE.SphereGeometry(0.28, 22, 16);
         const wing = new THREE.Mesh(wingGeo, yellowMat);
         wing.scale.set(0.32, 0.65, 1.22);
@@ -1261,7 +1261,7 @@
         visual.add(wing);
       });
 
-      // Esfera invisible amplia para facilitar raycast en móvil y escritorio
+      // Large invisible sphere to make raycasting easier on mobile and desktop
       const hitMesh = new THREE.Mesh(
         new THREE.SphereGeometry(1.05, 12, 10),
         new THREE.MeshBasicMaterial({
@@ -1277,7 +1277,7 @@
       return { root, visual, hitMesh, yellowMat };
     }
 
-    // Objetos secundarios flotantes para evidenciar la física en toda la superficie
+    // Secondary floating objects that show off the physics across the whole surface
     function createBuoy() {
       const g = new THREE.Group();
       const redMat = new THREE.MeshStandardMaterial({ color: 0xd93829, roughness: 0.48, metalness: 0.1 });
@@ -1341,7 +1341,7 @@
     scene.add(lifeRingMesh);
 
     // =========================================================
-    // 8. PARTÍCULAS 3D DE SALPICADURAS
+    // 8. 3D SPLASH PARTICLES
     // =========================================================
     const MAX_DROPS = 90;
     const dropPos = new Float32Array(MAX_DROPS * 3);
@@ -1396,7 +1396,7 @@
     }
 
     // =========================================================
-    // 9. FÍSICA DE FLOTACIÓN REAL (6-DOF MULTI-PUNTO)
+    // 9. REAL BUOYANCY PHYSICS (MULTI-POINT 6-DOF)
     // =========================================================
     class FloatingBody {
       constructor({ mesh, pos, radius = 0.6, draft = 0.26, buoyancy = 26.0, righting = 9.5, home = null, tetherRadius = 14 }) {
@@ -1404,7 +1404,7 @@
         this.pos = pos.clone();
         this.vel = new THREE.Vector3();
         this.quat = new THREE.Quaternion();
-        this.angVel = new THREE.Vector3(); // pitch(x), yaw(y), roll(z) en espacio mundo
+        this.angVel = new THREE.Vector3(); // pitch(x), yaw(y), roll(z) in world space
         this.radius = radius;
         this.draft = draft;
         this.buoyancy = buoyancy;
@@ -1414,7 +1414,7 @@
         this.wasInWater = true;
         this.dragTrailTimer = 0;
 
-        // 4 puntos cardinales en el casco local para calcular cabeceo y escora reales
+        // 4 cardinal points on the local hull to compute real pitch and roll
         this.hullPoints = [
           new THREE.Vector3(0, 0, radius),
           new THREE.Vector3(0, 0, -radius),
@@ -1427,7 +1427,7 @@
         const g = 9.81;
         const centerSurf = sampleOceanSurface(this.pos.x, this.pos.z, phase);
 
-        // Muestreamos los 4 puntos del casco para obtener flotabilidad y momentos reales
+        // Sample the 4 hull points to get real buoyancy and moments
         let submergedAvg = 0;
         const localUp = new THREE.Vector3(0, 1, 0).applyQuaternion(this.quat);
         const torque = new THREE.Vector3();
@@ -1441,7 +1441,7 @@
           const normSub = Math.min(1.8, depth / (this.draft * 2.0));
           submergedAvg += normSub * 0.25;
 
-          // Par de flotación = brazo x fuerza vertical en el punto del casco
+          // Buoyancy torque = lever arm x vertical force at the hull point
           lever.copy(wp).sub(this.pos);
           const upForce = normSub * this.buoyancy * 0.25;
           torque.x -= lever.z * upForce * 1.15;
@@ -1450,7 +1450,7 @@
 
         const inWater = submergedAvg > 0.02;
 
-        // Detectar chapuzón al entrar al agua desde un salto
+        // Detect a splash when entering the water after a jump
         if (emitSplash && inWater && !this.wasInWater && this.vel.y < -1.4) {
           const strength = Math.min(1.4, Math.abs(this.vel.y) * 0.24);
           spawnRipple(this.pos.x, this.pos.z, strength);
@@ -1459,17 +1459,17 @@
         }
         this.wasInWater = inWater;
 
-        // Fuerza vertical: gravedad + empuje de Arquímedes
+        // Vertical force: gravity + Archimedes buoyancy
         const fy = -g + submergedAvg * this.buoyancy;
         this.vel.y += fy * dt;
 
-        // Arrastre hidrodinámico y deriva por viento/oleaje
+        // Hydrodynamic drag and drift from wind/waves
         const windRad = (state.windAngleDeg * Math.PI) / 180;
         const windX = Math.cos(windRad);
         const windZ = Math.sin(windRad);
 
         if (inWater) {
-          // Agua frena fuerte la velocidad relativa respecto al movimiento orbital del agua
+          // Water strongly damps velocity relative to the orbital motion of the water
           const relVx = this.vel.x - (centerSurf.vx * 0.45 + windX * state.wind * 0.65);
           const relVz = this.vel.z - (centerSurf.vz * 0.45 + windZ * state.wind * 0.65);
           const dragXZ = Math.exp(-2.6 * submergedAvg * dt);
@@ -1480,7 +1480,7 @@
           this.vel.multiplyScalar(Math.exp(-0.25 * dt));
         }
 
-        // Si el usuario arrastra el pato, aplicamos un muelle físico suave hacia el cursor
+        // While the user drags the duck, apply a soft physical spring towards the cursor
         if (isDragged && dragTarget) {
           const kSpring = 38.0;
           const kDamp = 9.5;
@@ -1489,7 +1489,7 @@
           this.vel.y += ((targetY - this.pos.y) * 44.0 - this.vel.y * 10.5) * dt;
           this.vel.z += ((dragTarget.z - this.pos.z) * kSpring - this.vel.z * kDamp) * dt;
 
-          // El pato se inclina ligeramente hacia donde lo arrastras y gira suavemente su rumbo
+          // The duck leans slightly towards the drag and gently turns its heading
           const speedXZ = Math.hypot(this.vel.x, this.vel.z);
           if (speedXZ > 0.35) {
             const desiredForward = new THREE.Vector3(this.vel.x, 0, this.vel.z).normalize();
@@ -1502,7 +1502,7 @@
             }
           }
 
-          // Estela de agua continua mientras se arrastra sobre las olas
+          // Continuous water wake while being dragged over the waves
           this.dragTrailTimer += dt;
           if (this.dragTrailTimer > 0.09 && Math.abs(this.pos.y - centerSurf.y) < 0.75) {
             const spd = Math.hypot(this.vel.x, this.vel.z);
@@ -1512,7 +1512,7 @@
             }
           }
         } else {
-          // Fuerza suave de retorno si la deriva del viento lo aleja demasiado de la zona visible
+          // Gentle return force if wind drift carries it too far from the visible area
           const dxHome = this.home.x - this.pos.x;
           const dzHome = this.home.z - this.pos.z;
           const distHome = Math.hypot(dxHome, dzHome);
@@ -1523,10 +1523,10 @@
           }
         }
 
-        // Integración de posición
+        // Position integration
         this.pos.addScaledVector(this.vel, dt);
 
-        // Par de adrizamiento hacia la normal de la ola (cuando está en el agua) o vertical suave en el aire
+        // Righting torque towards the wave normal (when in water) or gently upright in the air
         const surfNormal = new THREE.Vector3(centerSurf.nx, centerSurf.ny, centerSurf.nz);
         const targetUp = inWater
           ? surfNormal.lerp(new THREE.Vector3(0, 1, 0), 0.16).normalize()
@@ -1537,14 +1537,14 @@
         this.angVel.x += (alignAxis.x * rightingGain + torque.x * 0.45) * dt;
         this.angVel.z += (alignAxis.z * rightingGain + torque.z * 0.45) * dt;
 
-        // Amortiguación angular realista (agua frena el balanceo rápido)
+        // Realistic angular damping (water slows fast rocking)
         const angDampXZ = inWater ? Math.exp(-4.6 * dt) : Math.exp(-1.1 * dt);
         const angDampY = inWater ? Math.exp(-2.1 * dt) : Math.exp(-0.5 * dt);
         this.angVel.x *= angDampXZ;
         this.angVel.z *= angDampXZ;
         this.angVel.y *= angDampY;
 
-        // Aplicar rotación incremental
+        // Apply the incremental rotation
         const angSpeed = this.angVel.length();
         if (angSpeed > 1e-5) {
           const axis = this.angVel.clone().divideScalar(angSpeed);
@@ -1591,7 +1591,7 @@
     });
 
     // =========================================================
-    // 10. INTERACCIÓN CON EL PATO (RATÓN Y TÁCTIL SIN ROMPER CÁMARA)
+    // 10. DUCK INTERACTION (MOUSE AND TOUCH WITHOUT BREAKING THE CAMERA)
     // =========================================================
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2();
@@ -1607,7 +1607,7 @@
       downY: 0,
       movedDist: 0,
       dragTarget: new THREE.Vector3(),
-      squash: 0,         // animación elástica al pulsar/soltar
+      squash: 0,         // elastic animation on press/release
       hoverBlend: 0
     };
 
@@ -1629,7 +1629,7 @@
       const waveBoost = Math.max(0, surf.vy * 0.35);
       duckBody.vel.y = Math.max(duckBody.vel.y, 0) + 5.6 + waveBoost;
 
-      // Impulso lateral coherente con la pendiente de la ola + giro juguetón
+      // Lateral impulse consistent with the wave slope + playful spin
       duckBody.vel.x += surf.nx * 2.2 + (Math.random() - 0.5) * 1.4;
       duckBody.vel.z += surf.nz * 2.2 + (Math.random() - 0.5) * 1.4;
       duckBody.angVel.y += (Math.random() > 0.5 ? 1 : -1) * (6.8 + Math.random() * 2.5);
@@ -1661,10 +1661,10 @@
           renderer.domElement.setPointerCapture(e.pointerId);
         } catch (_) {}
 
-        // Plano horizontal dinámico a la altura actual del pato
+        // Dynamic horizontal plane at the duck's current height
         dragPlane.set(new THREE.Vector3(0, 1, 0), -(duckBody.pos.y + 0.15));
         if (raycaster.ray.intersectPlane(dragPlane, dragIntersect)) {
-          // Limitar rango de arrastre para no perder el pato en el horizonte
+          // Limit the drag range so the duck isn't lost on the horizon
           const len = Math.hypot(dragIntersect.x, dragIntersect.z);
           if (len > 18) {
             dragIntersect.x *= 18 / len;
@@ -1698,14 +1698,14 @@
         return;
       }
 
-      // Hover solo para ratón/stylus
+      // Hover for mouse/stylus only
       if (e.pointerType !== 'touch') {
         const hit = raycastDuck(e.clientX, e.clientY);
         if (hit !== interaction.hovered) {
           interaction.hovered = hit;
           renderer.domElement.style.cursor = hit ? 'grab' : 'default';
           if (hit) {
-            // Pequeño cabeceo atento al pasar el cursor por encima
+            // Small attentive nod when the cursor passes over
             duckBody.angVel.z += (Math.random() > 0.5 ? 1 : -1) * 1.4;
           }
         }
@@ -1733,7 +1733,7 @@
     renderer.domElement.addEventListener('pointerup', endDuckPointer);
     renderer.domElement.addEventListener('pointercancel', endDuckPointer);
 
-    // Botón para centrar pato y cámara cómodamente
+    // Button to conveniently center the duck and camera
     btnCenter.addEventListener('click', () => {
       duckBody.pos.set(0, sampleOceanSurface(0, 0, state.wavePhase).y + 0.5, 0);
       duckBody.vel.set(0, 0.8, 0);
@@ -1745,7 +1745,7 @@
     });
 
     // =========================================================
-    // 11. ATMÓSFERA SEGÚN LA HORA DEL DÍA
+    // 11. ATMOSPHERE BY TIME OF DAY
     // =========================================================
     const cZenithDay = new THREE.Color(0x1f62b8);
     const cZenithSunset = new THREE.Color(0x1b2b58);
@@ -1769,7 +1769,7 @@
 
     function updateAtmosphere() {
       const t = state.timeOfDay;
-      // Ángulo solar: mediodía en t=0.5, amanecer ~0.25, atardecer ~0.75
+      // Sun angle: noon at t=0.5, sunrise ~0.25, sunset ~0.75
       const sunAngle = (t - 0.25) * Math.PI * 2;
       const sunElev = Math.sin(sunAngle);
       const sunAzim = (t - 0.5) * Math.PI * 0.95 - 0.4;
@@ -1777,7 +1777,7 @@
       const isNight = sunElev < -0.05;
       const nightFactor = THREE.MathUtils.smoothstep(-sunElev, -0.05, 0.35);
 
-      // En la noche usamos la luna en dirección opuesta/alta para iluminar el agua
+      // At night the moon, opposite/high, lights the water
       const activeElev = isNight ? Math.max(0.18, -sunElev * 0.7) : Math.max(0.03, sunElev);
       const dir = new THREE.Vector3(
         Math.cos(sunAzim) * Math.cos(activeElev * 1.15),
@@ -1788,7 +1788,7 @@
       skyUniforms.uSunDir.value.copy(dir);
       skyUniforms.uNightFactor.value = nightFactor;
 
-      // Mezcla suave Día <-> Atardecer/Amanecer <-> Noche
+      // Smooth Day <-> Sunset/Sunrise <-> Night blend
       const twilight = Math.exp(-Math.pow(sunElev * 4.5, 2.0));
       const dayFactor = THREE.MathUtils.clamp((sunElev + 0.05) * 2.2, 0, 1);
 
@@ -1829,7 +1829,7 @@
     updateAtmosphere();
 
     // =========================================================
-    // 12. REDIMENSIONADO Y BUCLE PRINCIPAL
+    // 12. RESIZING AND MAIN LOOP
     // =========================================================
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -1846,12 +1846,12 @@
       lastTime = now;
 
       state.elapsed += dt;
-      // Acumulador de fase continuo: cambiar viento no salta el agua
+      // Continuous phase accumulator: changing the wind doesn't make the water jump
       state.wavePhase += dt * (0.62 + state.wind * 1.18);
 
       updateWaveParameters();
 
-      // Actualizar anillos de estela / salpicadura
+      // Update wake / splash rings
       for (let i = 0; i < MAX_RIPPLES; i++) {
         const r = ripples[i];
         if (r.active) {
@@ -1865,7 +1865,7 @@
         }
       }
 
-      // Actualizar uniforms de océano y cielo
+      // Update ocean and sky uniforms
       const windRad = (state.windAngleDeg * Math.PI) / 180;
       oceanUniforms.uWavePhase.value = state.wavePhase;
       oceanUniforms.uTime.value = state.elapsed;
@@ -1874,7 +1874,7 @@
       oceanUniforms.uChop.value = state.choppiness;
       skyUniforms.uTime.value = state.elapsed;
 
-      // Paso de física real (2 substeps para estabilidad total incluso con olas altas)
+      // Real physics step (2 substeps for full stability even with tall waves)
       const subSteps = 2;
       const subDt = dt / subSteps;
       for (let s = 0; s < subSteps; s++) {
@@ -1885,11 +1885,11 @@
 
       oceanUniforms.uDuckPos.value.copy(duckBody.pos);
 
-      // Parpadeo sutil de la baliza de la boya
+      // Subtle blink of the buoy beacon
       const blink = 0.55 + 0.45 * Math.sin(state.elapsed * 3.6);
       buoyObj.beaconMat.emissiveIntensity = (0.5 + oceanUniforms.uNightFactor.value * 2.8) * blink;
 
-      // Animación visual elástica (hover + salto) sobre duckObj.visual
+      // Elastic visual animation (hover + jump) on duckObj.visual
       interaction.squash = Math.max(0, interaction.squash - dt * 3.4);
       const targetHover = interaction.hovered && !interaction.dragging ? 1 : 0;
       interaction.hoverBlend += (targetHover - interaction.hoverBlend) * Math.min(1, dt * 10);

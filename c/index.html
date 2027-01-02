@@ -1,68 +1,68 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b2a42">
-<title>Pato al agua · océano interactivo</title>
+<title>Duck overboard · interactive ocean</title>
 <style>
-  :root { --cristal: rgba(9, 26, 42, .62); --borde: rgba(255,255,255,.14); --tinta: #eef6ff; --suave: #a9c2d8; --pato: #ffc928; }
+  :root { --glass: rgba(9, 26, 42, .62); --edge: rgba(255,255,255,.14); --ink: #eef6ff; --soft: #a9c2d8; --duck: #ffc928; }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #0b2a42; color: var(--tinta);
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0b2a42; color: var(--ink);
     font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; }
   canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
-  .cristal { background: var(--cristal); border: 1px solid var(--borde); border-radius: 16px;
+  .glass { background: var(--glass); border: 1px solid var(--edge); border-radius: 16px;
     -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); box-shadow: 0 10px 34px rgba(0,0,0,.28); }
-  button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--borde); background: rgba(255,255,255,.08);
+  button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--edge); background: rgba(255,255,255,.08);
     border-radius: 10px; padding: 8px 10px; transition: background .15s, transform .1s; }
   button:hover { background: rgba(255,255,255,.17); }
   button:active { transform: scale(.96); }
-  button:focus-visible, input:focus-visible { outline: 2px solid var(--pato); outline-offset: 2px; }
-  button.activo { background: var(--pato); border-color: var(--pato); color: #17222c; font-weight: 600; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--duck); outline-offset: 2px; }
+  button.active { background: var(--duck); border-color: var(--duck); color: #17222c; font-weight: 600; }
 
-  #marcador { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
+  #hud { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
     padding: 10px 14px; display: flex; gap: 12px; align-items: center; pointer-events: none; }
-  #brujula { width: 46px; height: 46px; flex: none; }
-  #marcador h1 { font-size: 15px; letter-spacing: .02em; }
-  #datos { color: var(--suave); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #compass { width: 46px; height: 46px; flex: none; }
+  #hud h1 { font-size: 15px; letter-spacing: .02em; }
+  #stats { color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
   #panel { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); width: 290px;
     max-height: calc(100% - 24px - env(safe-area-inset-top)); overflow-y: auto; padding: 14px; overscroll-behavior: contain;
     transition: transform .3s ease, opacity .3s ease; scrollbar-width: thin; }
-  #panel.oculto { transform: translateX(calc(100% + 30px)); opacity: 0; pointer-events: none; }
-  #panel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--pato); margin: 14px 0 6px; }
+  #panel.closed { transform: translateX(calc(100% + 30px)); opacity: 0; pointer-events: none; }
+  #panel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--duck); margin: 14px 0 6px; }
   #panel h2:first-child { margin-top: 0; }
-  .fila { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-bottom: 4px; }
-  .fila label { color: var(--tinta); }
-  .fila output { color: var(--suave); font-variant-numeric: tabular-nums; text-align: right; }
-  input[type=range] { grid-column: 1 / -1; width: 100%; height: 28px; accent-color: var(--pato); touch-action: pan-y; }
-  .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-bottom: 4px; }
+  .row label { color: var(--ink); }
+  .row output { color: var(--soft); font-variant-numeric: tabular-nums; text-align: right; }
+  input[type=range] { grid-column: 1 / -1; width: 100%; height: 28px; accent-color: var(--duck); touch-action: pan-y; }
+  .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 
-  #abrir { position: fixed; right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom));
-    z-index: 3; padding: 11px 16px; border-radius: 99px; background: var(--cristal); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-  #acciones { position: fixed; left: calc(12px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom));
+  #openBtn { position: fixed; right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 3; padding: 11px 16px; border-radius: 99px; background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  #actions { position: fixed; left: calc(12px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom));
     display: flex; gap: 6px; padding: 6px; }
-  #acciones button { min-width: 44px; min-height: 42px; white-space: nowrap; }
-  #pista { position: fixed; left: 50%; bottom: calc(78px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  #actions button { min-width: 44px; min-height: 42px; white-space: nowrap; }
+  #hint { position: fixed; left: 50%; bottom: calc(78px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     padding: 8px 14px; font-size: 12.5px; text-align: center; pointer-events: none; transition: opacity 1s; width: max-content; max-width: 92vw; }
-  #bocadillo { position: fixed; left: 0; top: 0; pointer-events: none; background: #fff; color: #17222c; font-weight: 700;
+  #bubble { position: fixed; left: 0; top: 0; pointer-events: none; background: #fff; color: #17222c; font-weight: 700;
     padding: 6px 12px; border-radius: 16px; white-space: nowrap; opacity: 0; transition: opacity .2s; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
-  #bocadillo::after { content: ""; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: #fff; }
-  #cargando { position: fixed; inset: 0; display: grid; place-items: center; background: #0b2a42; text-align: center; padding: 24px; transition: opacity .6s; z-index: 9; }
+  #bubble::after { content: ""; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: #fff; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #0b2a42; text-align: center; padding: 24px; transition: opacity .6s; z-index: 9; }
 
   @media (max-width: 720px), (max-height: 520px) {
     #panel { top: auto; left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); width: auto;
       bottom: calc(68px + env(safe-area-inset-bottom)); max-height: 46%; }
-    #panel.oculto { transform: translateY(calc(100% + 90px)); }
-    #acciones .texto, #abrir .texto { display: none; }
-    #marcador { padding: 8px 10px; gap: 9px; }
-    #brujula { width: 38px; height: 38px; }
-    #marcador h1 { font-size: 13px; }
-    #datos { font-size: 11px; }
+    #panel.closed { transform: translateY(calc(100% + 90px)); }
+    #actions .txt, #openBtn .txt { display: none; }
+    #hud { padding: 8px 10px; gap: 9px; }
+    #compass { width: 38px; height: 38px; }
+    #hud h1 { font-size: 13px; }
+    #stats { font-size: 11px; }
   }
   @media (max-height: 520px) and (min-width: 600px) {
     #panel { left: auto; width: 300px; top: 8px; max-height: none; }
-    #panel.oculto { transform: translateX(calc(100% + 30px)); }
+    #panel.closed { transform: translateX(calc(100% + 30px)); }
   }
 </style>
 <script type="importmap">
@@ -76,56 +76,56 @@
 </head>
 <body>
 
-<div id="cargando"><div><div style="font-size:48px">🦆</div><p id="cargandoTexto">Llenando el océano…</p></div></div>
+<div id="loading"><div><div style="font-size:48px">🦆</div><p id="loadingText">Filling the ocean…</p></div></div>
 
-<div id="marcador" class="cristal">
-  <svg id="brujula" viewBox="-24 -24 48 48" role="img" aria-label="Dirección del viento respecto a la cámara">
+<div id="hud" class="glass">
+  <svg id="compass" viewBox="-24 -24 48 48" role="img" aria-label="Wind direction relative to the camera">
     <circle r="22" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/>
-    <g id="flecha"><path d="M0-17 L8 1 L2.6-1 L2.6 15 L-2.6 15 L-2.6-1 L-8 1 Z" fill="#ffc928"/></g>
+    <g id="arrow"><path d="M0-17 L8 1 L2.6-1 L2.6 15 L-2.6 15 L-2.6-1 L-8 1 Z" fill="#ffc928"/></g>
   </svg>
   <div>
-    <h1>Pato al agua</h1>
-    <div id="datos">…</div>
-    <div id="datos2" style="color:var(--suave);font-size:12px"></div>
+    <h1>Duck overboard</h1>
+    <div id="stats">…</div>
+    <div id="stats2" style="color:var(--soft);font-size:12px"></div>
   </div>
 </div>
 
-<div id="panel" class="cristal">
-  <h2>Estado del mar</h2>
-  <div class="rejilla" id="presets">
-    <button data-p="calma">😌 Calma</button>
-    <button data-p="brisa" class="activo">🍃 Brisa</button>
-    <button data-p="marejada">🌊 Marejada</button>
-    <button data-p="temporal">⛈️ Temporal</button>
+<div id="panel" class="glass">
+  <h2>Sea state</h2>
+  <div class="preset-grid" id="presets">
+    <button data-p="calm">😌 Calm</button>
+    <button data-p="breeze" class="active">🍃 Breeze</button>
+    <button data-p="choppy">🌊 Choppy</button>
+    <button data-p="gale">⛈️ Storm</button>
   </div>
-  <h2>Viento</h2>
-  <div class="fila"><label for="wind">Velocidad</label><output id="o_wind"></output><input type="range" id="wind" min="0" max="25" step="0.5"></div>
-  <div class="fila"><label for="windDir">Sopla hacia</label><output id="o_windDir"></output><input type="range" id="windDir" min="0" max="360" step="5"></div>
-  <h2>Oleaje</h2>
-  <div class="fila"><label for="swell">Altura del mar de fondo</label><output id="o_swell"></output><input type="range" id="swell" min="0" max="3.5" step="0.05"></div>
-  <div class="fila"><label for="swellLen">Longitud de ola</label><output id="o_swellLen"></output><input type="range" id="swellLen" min="10" max="60" step="1"></div>
-  <div class="fila"><label for="swellDir">Avanza hacia</label><output id="o_swellDir"></output><input type="range" id="swellDir" min="0" max="360" step="5"></div>
-  <div class="fila"><label for="chop">Crestas afiladas</label><output id="o_chop"></output><input type="range" id="chop" min="0" max="1.2" step="0.05"></div>
-  <h2>Cielo</h2>
-  <div class="fila"><label for="hour">Hora del día</label><output id="o_hour"></output><input type="range" id="hour" min="0" max="24" step="0.1"></div>
+  <h2>Wind</h2>
+  <div class="row"><label for="wind">Speed</label><output id="o_wind"></output><input type="range" id="wind" min="0" max="25" step="0.5"></div>
+  <div class="row"><label for="windDir">Blows towards</label><output id="o_windDir"></output><input type="range" id="windDir" min="0" max="360" step="5"></div>
+  <h2>Swell</h2>
+  <div class="row"><label for="swell">Swell height</label><output id="o_swell"></output><input type="range" id="swell" min="0" max="3.5" step="0.05"></div>
+  <div class="row"><label for="swellLen">Wavelength</label><output id="o_swellLen"></output><input type="range" id="swellLen" min="10" max="60" step="1"></div>
+  <div class="row"><label for="swellDir">Travels towards</label><output id="o_swellDir"></output><input type="range" id="swellDir" min="0" max="360" step="5"></div>
+  <div class="row"><label for="chop">Sharp crests</label><output id="o_chop"></output><input type="range" id="chop" min="0" max="1.2" step="0.05"></div>
+  <h2>Sky</h2>
+  <div class="row"><label for="hour">Time of day</label><output id="o_hour"></output><input type="range" id="hour" min="0" max="24" step="0.1"></div>
 </div>
 
-<div id="acciones" class="cristal">
-  <button id="bPan" title="Echar pan (P)">🍞<span class="texto"> Echar pan</span></button>
-  <button id="bCuac" title="Cuac (espacio)">🦆<span class="texto"> ¡Cuac!</span></button>
-  <button id="bTraer" title="Traer el pato (R)">🛟<span class="texto"> Rescatar</span></button>
-  <button id="bSeguir" class="activo" title="La cámara sigue al pato" aria-pressed="true">🎥<span class="texto"> Seguir</span></button>
-  <button id="bSonido" class="activo" title="Sonido" aria-pressed="true">🔊</button>
+<div id="actions" class="glass">
+  <button id="bBread" title="Throw bread (P)">🍞<span class="txt"> Throw bread</span></button>
+  <button id="bQuack" title="Quack (space)">🦆<span class="txt"> Quack!</span></button>
+  <button id="bRescue" title="Bring the duck back (R)">🛟<span class="txt"> Rescue</span></button>
+  <button id="bFollow" class="active" title="Camera follows the duck" aria-pressed="true">🎥<span class="txt"> Follow</span></button>
+  <button id="bSound" class="active" title="Sound" aria-pressed="true">🔊</button>
 </div>
-<button id="abrir" aria-expanded="true">⚙️<span class="texto"> Controles</span></button>
-<div id="pista" class="cristal"></div>
-<div id="bocadillo" aria-live="polite"></div>
+<button id="openBtn" aria-expanded="true">⚙️<span class="txt"> Controls</span></button>
+<div id="hint" class="glass"></div>
+<div id="bubble" aria-live="polite"></div>
 
 <script>
-  // Aviso si el CDN o WebGL no responden (script clásico: se ejecuta aunque el módulo falle)
+  // Warning if the CDN or WebGL don't respond (classic script: runs even if the module fails)
   setTimeout(function () {
-    if (!window.__listo) document.getElementById('cargandoTexto').textContent =
-      'No se ha podido cargar la escena. Comprueba la conexión y que el navegador admita WebGL 2.';
+    if (!window.__ready) document.getElementById('loadingText').textContent =
+      'The scene could not be loaded. Check your connection and that your browser supports WebGL 2.';
   }, 12000);
 </script>
 
@@ -134,48 +134,48 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
-/* ═════════════ 0. Utilidades y configuración ═════════════ */
+/* ═════════════ 0. Utilities and configuration ═════════════ */
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2, G = 9.81, DEG = Math.PI / 180;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
-let semilla = 7;
-const rnd = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
-const TACTIL = matchMedia('(pointer: coarse)').matches;
-const MOVIL = TACTIL && Math.min(screen.width, screen.height) < 900;
-const POCO_MOVIMIENTO = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+const MOBILE = TOUCH && Math.min(screen.width, screen.height) < 900;
+const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const NW = 32;                       // olas activas (mismas en CPU y GPU)
-const SEG = MOVIL ? 176 : 256;       // resolución de la malla
-const RN = MOVIL ? 128 : 160;        // celdas de la simulación de ondas
-const RS = 48;                       // metros que cubre la simulación
-const RADIO_JUEGO = 18;
+const NW = 32;                       // active waves (same on CPU and GPU)
+const SEG = MOBILE ? 176 : 256;       // mesh resolution
+const RN = MOBILE ? 128 : 160;        // cells of the wave simulation
+const RS = 48;                       // meters covered by the simulation
+const PLAY_RADIUS = 18;
 
-/* ═════════════ 1. Renderizador, escena y cámara ═════════════ */
+/* ═════════════ 1. Renderer, scene and camera ═════════════ */
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-let pixelRatio = Math.min(devicePixelRatio || 1, MOVIL ? 1.5 : 2);
+let pixelRatio = Math.min(devicePixelRatio || 1, MOBILE ? 1.5 : 2);
 renderer.setPixelRatio(pixelRatio);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 document.body.prepend(renderer.domElement);
-const lienzo = renderer.domElement;
+const canvasEl = renderer.domElement;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 4000);
 camera.position.set(4.6, 3.9, 8.8);
 if (innerWidth < innerHeight) camera.position.multiplyScalar(1.2);
 
-const solLuz = new THREE.DirectionalLight(0xffffff, 2);
-const hemiLuz = new THREE.HemisphereLight(0xbfdcff, 0x0a3040, 0.5);
-scene.add(solLuz, hemiLuz);
+const sunLight = new THREE.DirectionalLight(0xffffff, 2);
+const hemiLight = new THREE.HemisphereLight(0xbfdcff, 0x0a3040, 0.5);
+scene.add(sunLight, hemiLight);
 
-/* ═════════════ 2. Texturas procedurales ═════════════ */
-function texturaDatos(data, n) {
+/* ═════════════ 2. Procedural textures ═════════════ */
+function dataTexture(data, n) {
   const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat, THREE.UnsignedByteType);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
@@ -186,8 +186,8 @@ function texturaDatos(data, n) {
   return t;
 }
 
-// R: nubes (fbm), G: espuma fina (fbm), B: burbujas (Worley). Todo periódico.
-function crearRuido() {
+// R: clouds (fbm), G: fine foam (fbm), B: bubbles (Worley). All periodic.
+function makeNoise() {
   const N = 256, out = new Uint8Array(N * N * 4);
   const fbm = (base, oct) => {
     const f = new Float32Array(N * N);
@@ -218,18 +218,18 @@ function crearRuido() {
     out[k] = r[y * N + x] * 255; out[k + 1] = g[y * N + x] * 255;
     out[k + 2] = clamp(d * 1.2, 0, 1) * 255; out[k + 3] = 255;
   }
-  return texturaDatos(out, N);
+  return dataTexture(out, N);
 }
 
-// Pendientes de microondas: suma de senos con frecuencias enteras (mosaico perfecto)
-function crearNormales() {
-  const N = 256, ondas = [];
-  while (ondas.length < 56) {
+// Micro-wave slopes: sum of sines with integer frequencies (seamless tiling)
+function makeNormals() {
+  const N = 256, waveList = [];
+  while (waveList.length < 56) {
     const kx = Math.round(rnd() * 40 - 20), ky = Math.round(rnd() * 40 - 20), k = Math.hypot(kx, ky);
-    if (k >= 3) ondas.push([kx, ky, Math.pow(k, -1.6), rnd() * TAU]);
+    if (k >= 3) waveList.push([kx, ky, Math.pow(k, -1.6), rnd() * TAU]);
   }
   const sx = new Float32Array(N * N), sy = new Float32Array(N * N);
-  for (const [kx, ky, a, f] of ondas)
+  for (const [kx, ky, a, f] of waveList)
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const c = a * Math.cos(TAU * (kx * x + ky * y) / N + f);
       sx[y * N + x] += c * kx; sy[y * N + x] += c * ky;
@@ -243,92 +243,92 @@ function crearNormales() {
     out[i * 4 + 1] = clamp(sy[i] / rms * 0.34, -1, 1) * 127.5 + 127.5;
     out[i * 4 + 2] = out[i * 4 + 3] = 255;
   }
-  return texturaDatos(out, N);
+  return dataTexture(out, N);
 }
 
-const texRuido = crearRuido();
-const texNormales = crearNormales();
+const noiseTex = makeNoise();
+const normalsTex = makeNormals();
 
-/* ═════════════ 3. Estado del mar y espectro de olas ═════════════ */
+/* ═════════════ 3. Sea state and wave spectrum ═════════════ */
 const PRESETS = {
-  calma:    { wind: 2,  swell: 0.15, swellLen: 25, chop: 0.6 },
-  brisa:    { wind: 7,  swell: 0.6,  swellLen: 30, chop: 0.8 },
-  marejada: { wind: 12, swell: 1.4,  swellLen: 36, chop: 0.95 },
-  temporal: { wind: 21, swell: 2.6,  swellLen: 45, chop: 1.1 }
+  calm:    { wind: 2,  swell: 0.15, swellLen: 25, chop: 0.6 },
+  breeze:    { wind: 7,  swell: 0.6,  swellLen: 30, chop: 0.8 },
+  choppy: { wind: 12, swell: 1.4,  swellLen: 36, chop: 0.95 },
+  gale: { wind: 21, swell: 2.6,  swellLen: 45, chop: 1.1 }
 };
-const objetivo = { ...PRESETS.brisa, windDir: 70, swellDir: 30, hour: 17.3 };
-const mar = { ...objetivo };          // valores suavizados que se usan de verdad
+const goal = { ...PRESETS.breeze, windDir: 70, swellDir: 30, hour: 17.3 };
+const sea = { ...goal };          // smoothed values actually in use
 
-// Banco fijo de olas: 9 longitudes × 8 direcciones. Al cambiar el viento solo cambian
-// las amplitudes, nunca las fases, así que el mar evoluciona sin saltos.
-const BANDAS = 9, DIRS = 8, banco = [];
-for (let b = 0; b < BANDAS; b++) for (let d = 0; d < DIRS; d++) {
+// Fixed wave bank: 9 wavelengths × 8 directions. When the wind changes only the
+// amplitudes change, never the phases, so the sea evolves without jumps.
+const BANDS = 9, DIRS = 8, bank = [];
+for (let b = 0; b < BANDS; b++) for (let d = 0; d < DIRS; d++) {
   const L = 2.0 * Math.pow(1.55, b) * (0.86 + rnd() * 0.28);
   const th = d / DIRS * TAU + (b * 2.39996) % (TAU / DIRS) + (rnd() - 0.5) * 0.3;
   const k = TAU / L;
-  banco.push({ b, L, th, k, dx: Math.sin(th), dz: -Math.cos(th), om: Math.sqrt(G * k), phi: rnd() * TAU, a: 0, clave: 0 });
+  bank.push({ b, L, th, k, dx: Math.sin(th), dz: -Math.cos(th), om: Math.sqrt(G * k), phi: rnd() * TAU, a: 0, score: 0 });
 }
-const orden = banco.slice();
+const sorted = bank.slice();
 
 const W = { dx: new Float64Array(NW), dz: new Float64Array(NW), k: new Float64Array(NW), a: new Float64Array(NW),
             phi: new Float64Array(NW), om: new Float64Array(NW), Q: 0.5, Hs: 0 };
-const uOlaA = Array.from({ length: NW }, () => new THREE.Vector4());
-const uOlaB = Array.from({ length: NW }, () => new THREE.Vector4());
+const uWaveA = Array.from({ length: NW }, () => new THREE.Vector4());
+const uWaveB = Array.from({ length: NW }, () => new THREE.Vector4());
 
-function actualizarEspectro(dt) {
-  const U = Math.max(mar.wind, 0.6), w0 = G / (U * 1.03);
-  const dirV = mar.windDir * DEG, dirF = mar.swellDir * DEG;
-  // Reparto del mar de fondo entre bandas (gaussiana en log-longitud)
-  const pesos = [];
-  let norma = 0;
-  for (let b = 0; b < BANDAS; b++) {
-    const l = Math.log(2.0 * Math.pow(1.55, b) / mar.swellLen);
-    pesos[b] = Math.exp(-l * l / (2 * 0.3 * 0.3)); norma += pesos[b] * pesos[b];
+function updateSpectrum(dt) {
+  const U = Math.max(sea.wind, 0.6), w0 = G / (U * 1.03);
+  const windRad = sea.windDir * DEG, swellRad = sea.swellDir * DEG;
+  // Spread the swell across bands (Gaussian in log-wavelength)
+  const weights = [];
+  let norm = 0;
+  for (let b = 0; b < BANDS; b++) {
+    const l = Math.log(2.0 * Math.pow(1.55, b) / sea.swellLen);
+    weights[b] = Math.exp(-l * l / (2 * 0.3 * 0.3)); norm += weights[b] * weights[b];
   }
-  norma = Math.sqrt(norma) || 1;
+  norm = Math.sqrt(norm) || 1;
 
-  let energia = 0;
-  for (let b = 0; b < BANDAS; b++) {
-    let sv = 0, sf = 0;
+  let energy = 0;
+  for (let b = 0; b < BANDS; b++) {
+    let sumWind = 0, sumSwell = 0;
     for (let d = 0; d < DIRS; d++) {
-      const o = banco[b * DIRS + d];
-      o.pv = Math.pow((1 + Math.cos(o.th - dirV)) / 2, 6);
-      o.pf = Math.pow((1 + Math.cos(o.th - dirF)) / 2, 16);
-      sv += o.pv; sf += o.pf;
+      const o = bank[b * DIRS + d];
+      o.windW = Math.pow((1 + Math.cos(o.th - windRad)) / 2, 6);
+      o.swellW = Math.pow((1 + Math.cos(o.th - swellRad)) / 2, 16);
+      sumWind += o.windW; sumSwell += o.swellW;
     }
     for (let d = 0; d < DIRS; d++) {
-      const o = banco[b * DIRS + d];
-      // Viento: espectro de Pierson-Moskowitz. Fondo: energía según la altura pedida.
-      const aViento = 0.0715 / o.k * Math.exp(-0.37 * Math.pow(w0 / o.om, 4)) * Math.sqrt(o.pv / sv);
-      const aFondo = Math.min(mar.swell / Math.sqrt(8) * pesos[b] / norma, 0.14 / o.k) * Math.sqrt(o.pf / sf);
-      o.a = Math.hypot(aViento, aFondo);
-      o.clave = o.a * Math.sqrt(o.k);
+      const o = bank[b * DIRS + d];
+      // Wind: Pierson-Moskowitz spectrum. Swell: energy from the requested height.
+      const aWind = 0.0715 / o.k * Math.exp(-0.37 * Math.pow(w0 / o.om, 4)) * Math.sqrt(o.windW / sumWind);
+      const aSwell = Math.min(sea.swell / Math.sqrt(8) * weights[b] / norm, 0.14 / o.k) * Math.sqrt(o.swellW / sumSwell);
+      o.a = Math.hypot(aWind, aSwell);
+      o.score = o.a * Math.sqrt(o.k);
       o.phi = (o.phi + o.om * dt) % TAU;
     }
   }
 
-  orden.sort((p, q) => q.clave - p.clave);
-  const corte = orden[NW].clave;
-  let pendiente = 0;
+  sorted.sort((p, q) => q.score - p.score);
+  const cut = sorted[NW].score;
+  let slopeSum = 0;
   for (let i = 0; i < NW; i++) {
-    const o = orden[i];
-    // Las olas cercanas al corte se desvanecen para que entren y salgan sin saltos
-    const a = o.a * smooth(0, corte * 0.5 + 1e-6, o.clave - corte);
+    const o = sorted[i];
+    // Waves near the cutoff fade so they enter and leave without popping
+    const a = o.a * smooth(0, cut * 0.5 + 1e-6, o.score - cut);
     W.dx[i] = o.dx; W.dz[i] = o.dz; W.k[i] = o.k; W.a[i] = a; W.phi[i] = o.phi; W.om[i] = o.om;
-    pendiente += o.k * a; energia += a * a / 2;
+    slopeSum += o.k * a; energy += a * a / 2;
   }
-  W.Q = Math.min(mar.chop, 1.15 / Math.max(pendiente, 1e-4));
-  W.Hs = 4 * Math.sqrt(energia);
+  W.Q = Math.min(sea.chop, 1.15 / Math.max(slopeSum, 1e-4));
+  W.Hs = 4 * Math.sqrt(energy);
   for (let i = 0; i < NW; i++) {
-    uOlaA[i].set(W.dx[i], W.dz[i], W.k[i], W.a[i]);
-    uOlaB[i].set(W.phi[i], W.Q, 0, 0);
+    uWaveA[i].set(W.dx[i], W.dz[i], W.k[i], W.a[i]);
+    uWaveB[i].set(W.phi[i], W.Q, 0, 0);
   }
 }
 
-/* ═════════════ 4. Física del agua en CPU ═════════════ */
-// Desplazamiento de Gerstner de un punto de la malla
+/* ═════════════ 4. Water physics on the CPU ═════════════ */
+// Gerstner displacement of a mesh point
 const _d = { x: 0, y: 0, z: 0 };
-function desplazar(px, pz) {
+function displace(px, pz) {
   let x = 0, y = 0, z = 0;
   for (let i = 0; i < NW; i++) {
     const t = W.k[i] * (W.dx[i] * px + W.dz[i] * pz) - W.phi[i];
@@ -338,16 +338,16 @@ function desplazar(px, pz) {
   _d.x = x; _d.y = y; _d.z = z;
   return _d;
 }
-// Gerstner desplaza en horizontal: se invierte por iteración para saber qué hay en (x, z)
+// Gerstner displaces horizontally: invert it iteratively to know what is at (x, z)
 let _px = 0, _pz = 0;
-function alturaOlas(x, z, iter = 3) {
+function waveHeight(x, z, iter = 3) {
   _px = x; _pz = z;
-  for (let i = 0; i < iter; i++) { const d = desplazar(_px, _pz); _px = x - d.x; _pz = z - d.z; }
-  return desplazar(_px, _pz).y;
+  for (let i = 0; i < iter; i++) { const d = displace(_px, _pz); _px = x - d.x; _pz = z - d.z; }
+  return displace(_px, _pz).y;
 }
-// Altura, normal, velocidad orbital y jacobiano (compresión) de la superficie
-function superficie(x, z, out) {
-  out.h = alturaOlas(x, z) + rizo(x, z) * 0.35;
+// Surface height, normal, orbital velocity and Jacobian (compression)
+function surface(x, z, out) {
+  out.h = waveHeight(x, z) + ripple(x, z) * 0.35;
   let jxx = 1, jzz = 1, jxz = 0, yx = 0, yz = 0, vx = 0, vy = 0, vz = 0;
   for (let i = 0; i < NW; i++) {
     const dx = W.dx[i], dz = W.dz[i], a = W.a[i], k = W.k[i], om = W.om[i];
@@ -365,65 +365,65 @@ function superficie(x, z, out) {
   return out;
 }
 
-/* ── Simulación de la ecuación de ondas: estelas, salpicaduras y espuma ── */
+/* ── Wave-equation simulation: wakes, splashes and foam ── */
 const rH = new Float32Array(RN * RN), rV = new Float32Array(RN * RN), rF = new Float32Array(RN * RN);
-const rDatos = new Uint16Array(RN * RN * 4);
-const texRizos = new THREE.DataTexture(rDatos, RN, RN, THREE.RGBAFormat, THREE.HalfFloatType);
-texRizos.magFilter = texRizos.minFilter = THREE.LinearFilter;
-texRizos.needsUpdate = true;
+const rData = new Uint16Array(RN * RN * 4);
+const rippleTex = new THREE.DataTexture(rData, RN, RN, THREE.RGBAFormat, THREE.HalfFloatType);
+rippleTex.magFilter = rippleTex.minFilter = THREE.LinearFilter;
+rippleTex.needsUpdate = true;
 const DX = RS / RN;
-const amortiguacion = new Float32Array(RN * RN);
+const damping = new Float32Array(RN * RN);
 for (let j = 0; j < RN; j++) for (let i = 0; i < RN; i++) {
-  const borde = Math.min(i, j, RN - 1 - i, RN - 1 - j);
-  amortiguacion[j * RN + i] = 0.987 * lerp(0.86, 1, smooth(0, 14, borde));
+  const edge = Math.min(i, j, RN - 1 - i, RN - 1 - j);
+  damping[j * RN + i] = 0.987 * lerp(0.86, 1, smooth(0, 14, edge));
 }
 
-function rizo(x, z) {
+function ripple(x, z) {
   const u = (x / RS + 0.5) * RN - 0.5, v = (z / RS + 0.5) * RN - 0.5;
   if (u < 0 || v < 0 || u >= RN - 1 || v >= RN - 1) return 0;
   const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * RN + i;
   return lerp(lerp(rH[k], rH[k + 1], a), lerp(rH[k + RN], rH[k + RN + 1], a), b);
 }
-// Huella circular suave: sobre la altura (h) o sobre la espuma
-function perturbar(x, z, radio, fuerza, campo = rH) {
-  const ci = (x / RS + 0.5) * RN - 0.5, cj = (z / RS + 0.5) * RN - 0.5, r = radio / DX;
+// Soft circular footprint: on the height (h) or on the foam
+function disturb(x, z, radius, strength, field = rH) {
+  const ci = (x / RS + 0.5) * RN - 0.5, cj = (z / RS + 0.5) * RN - 0.5, r = radius / DX;
   for (let j = Math.max(1, Math.ceil(cj - r)); j <= Math.min(RN - 2, cj + r); j++)
     for (let i = Math.max(1, Math.ceil(ci - r)); i <= Math.min(RN - 2, ci + r); i++) {
       const d = Math.hypot(i - ci, j - cj) / r;
-      if (d < 1) campo[j * RN + i] += fuerza * (0.5 + 0.5 * Math.cos(Math.PI * d));
+      if (d < 1) field[j * RN + i] += strength * (0.5 + 0.5 * Math.cos(Math.PI * d));
     }
 }
-function pasoRizos() {
-  const C = Math.pow(3.2 / 60 / DX, 2);       // (c·dt/dx)², estable (< 0,5)
+function stepRipples() {
+  const C = Math.pow(3.2 / 60 / DX, 2);       // (c·dt/dx)², stable (< 0.5)
   for (let j = 1; j < RN - 1; j++) for (let i = 1, k = j * RN + 1; i < RN - 1; i++, k++)
-    rV[k] = (rV[k] + C * (rH[k - 1] + rH[k + 1] + rH[k - RN] + rH[k + RN] - 4 * rH[k])) * amortiguacion[k];
+    rV[k] = (rV[k] + C * (rH[k - 1] + rH[k + 1] + rH[k - RN] + rH[k + RN] - 4 * rH[k])) * damping[k];
   for (let k = 0; k < RN * RN; k++) {
     rH[k] = clamp((rH[k] + rV[k]) * 0.997, -0.5, 0.5);
     rF[k] = Math.min(rF[k] * 0.988, 1.1);
   }
 }
-function subirRizos() {
+function uploadRipples() {
   const half = THREE.DataUtils.toHalfFloat;
   for (let j = 1; j < RN - 1; j++) for (let i = 1; i < RN - 1; i++) {
     const k = j * RN + i, t = k * 4;
-    rDatos[t] = half(rH[k]);
-    rDatos[t + 1] = half((rH[k + 1] - rH[k - 1]) / (2 * DX));
-    rDatos[t + 2] = half((rH[k + RN] - rH[k - RN]) / (2 * DX));
-    rDatos[t + 3] = half(rF[k]);
+    rData[t] = half(rH[k]);
+    rData[t + 1] = half((rH[k + 1] - rH[k - 1]) / (2 * DX));
+    rData[t + 2] = half((rH[k + RN] - rH[k - RN]) / (2 * DX));
+    rData[t + 3] = half(rF[k]);
   }
-  texRizos.needsUpdate = true;
+  rippleTex.needsUpdate = true;
 }
 
-/* ═════════════ 5. Cielo ═════════════ */
-const U_CIELO = {
+/* ═════════════ 5. Sky ═════════════ */
+const SKY_U = {
   uSunDir: { value: V3(0.3, 0.3, -1).normalize() }, uZenith: { value: new THREE.Color() },
   uHorizon: { value: new THREE.Color() }, uSunColor: { value: new THREE.Color() },
   uCloudLight: { value: new THREE.Color() }, uCloudDark: { value: new THREE.Color() },
   uCloud: { value: 0.4 }, uNight: { value: 0 }, uFlash: { value: 0 }, uTime: { value: 0 },
-  uCloudOff: { value: new THREE.Vector2() }, uNoise: { value: texRuido }
+  uCloudOff: { value: new THREE.Vector2() }, uNoise: { value: noiseTex }
 };
 
-const GLSL_CIELO = /* glsl */`
+const GLSL_SKY = /* glsl */`
 uniform vec3 uSunDir, uZenith, uHorizon, uSunColor, uCloudLight, uCloudDark;
 uniform float uCloud, uNight, uFlash, uTime;
 uniform vec2 uCloudOff;
@@ -437,8 +437,8 @@ vec3 skyColor(vec3 d, float disc){
   vec2 p = d.xz / (h + 0.14);
   float n = texture2D(uNoise, p*0.085 + uCloudOff).r*0.74 + texture2D(uNoise, p*0.27 + uCloudOff*1.7).g*0.26;
   float c = smoothstep(1.0-uCloud, 1.0-uCloud+0.3, n) * smoothstep(0.0, 0.13, d.y);
-  vec3 nube = mix(uCloudLight, uCloudDark, smoothstep(1.02-uCloud, 1.45-uCloud, n));
-  nube += uSunColor * pow(s, 9.0) * 0.5 * (1.0 - c*0.8);
+  vec3 cloud = mix(uCloudLight, uCloudDark, smoothstep(1.02-uCloud, 1.45-uCloud, n));
+  cloud += uSunColor * pow(s, 9.0) * 0.5 * (1.0 - c*0.8);
   if (uNight > 0.01) {
     vec2 sp = d.xz / (abs(d.y) + 0.7) * 170.0;
     float r = hash21(floor(sp));
@@ -446,20 +446,20 @@ vec3 skyColor(vec3 d, float disc){
     e *= 0.65 + 0.35*sin(uTime*2.0 + r*900.0);
     col += e * uNight * 1.4 * smoothstep(0.02, 0.2, d.y) * disc;
   }
-  col = mix(col, nube, c*0.93);
+  col = mix(col, cloud, c*0.93);
   col += uSunColor * smoothstep(0.99950, 0.99972, s) * 11.0 * disc * (1.0 - c);
   col += uFlash * vec3(0.55, 0.65, 0.9) * (0.15 + c*0.8);
   return col;
 }`;
 
-const geoCielo = new THREE.SphereGeometry(1, 48, 24);
-const matCielo = new THREE.ShaderMaterial({
-  uniforms: U_CIELO, side: THREE.BackSide, depthWrite: false,
+const skyGeo = new THREE.SphereGeometry(1, 48, 24);
+const skyMat = new THREE.ShaderMaterial({
+  uniforms: SKY_U, side: THREE.BackSide, depthWrite: false,
   vertexShader: `varying vec3 vDir;
     void main(){ vDir = position;
       gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
       gl_Position.z = gl_Position.w; }`,
-  fragmentShader: GLSL_CIELO + `
+  fragmentShader: GLSL_SKY + `
     varying vec3 vDir;
     void main(){
       gl_FragColor = vec4(skyColor(normalize(vDir), 1.0), 1.0);
@@ -467,23 +467,23 @@ const matCielo = new THREE.ShaderMaterial({
       #include <colorspace_fragment>
     }`
 });
-const cielo = new THREE.Mesh(geoCielo, matCielo);
-cielo.frustumCulled = false; cielo.renderOrder = 5;
-scene.add(cielo);
+const sky = new THREE.Mesh(skyGeo, skyMat);
+sky.frustumCulled = false; sky.renderOrder = 5;
+scene.add(sky);
 
-// Mapa de entorno para el pato, generado a partir del propio cielo
+// Environment map for the duck, generated from the sky itself
 const pmrem = new THREE.PMREMGenerator(renderer);
-const escenaEnt = new THREE.Scene();
-escenaEnt.add(new THREE.Mesh(geoCielo, matCielo));
-let entorno = null, firmaEnt = '', tiempoEnt = 0;
-function actualizarEntorno() {
-  const rt = pmrem.fromScene(escenaEnt, 0.02);
+const envScene = new THREE.Scene();
+envScene.add(new THREE.Mesh(skyGeo, skyMat));
+let envMap = null, envKey = '', envTime = 0;
+function updateEnv() {
+  const rt = pmrem.fromScene(envScene, 0.02);
   scene.environment = rt.texture;
-  if (entorno) entorno.dispose();
-  entorno = rt;
+  if (envMap) envMap.dispose();
+  envMap = rt;
 }
 
-const CLAVES = [ // elevación del sol (°), cénit, horizonte, sol, nube clara, nube oscura, agua honda, agua clara
+const KEYFRAMES = [ // sun elevation (°), zenith, horizon, sun, light cloud, dark cloud, deep water, shallow water
   [-90, '#030714', '#0e1a36', '#000000', '#232e4a', '#0b1020', '#010a14', '#0a3346'],
   [-8,  '#070f2a', '#26305a', '#000000', '#343a60', '#121730', '#021020', '#0c3a52'],
   [0,   '#223a70', '#e4785a', '#ff6a28', '#e8948a', '#4b3b63', '#05263c', '#136a78'],
@@ -492,64 +492,64 @@ const CLAVES = [ // elevación del sol (°), cénit, horizonte, sol, nube clara,
   [90,  '#1559b4', '#a4d0f0', '#fff4e4', '#ffffff', '#9db2cc', '#012c52', '#0e9aa0']
 ].map(f => [f[0], ...f.slice(1).map(c => new THREE.Color(c))]);
 const PAL = Array.from({ length: 7 }, () => new THREE.Color());
-const gris = new THREE.Color();
-const U_AGUA_HONDA = { value: new THREE.Color() }, U_AGUA_CLARA = { value: new THREE.Color() };
-const COLOR_LUNA = new THREE.Color('#8fa8e8');
-let tormenta = 0, rayo = 0;
+const grey = new THREE.Color();
+const U_WATER_DEEP = { value: new THREE.Color() }, U_WATER_SHALLOW = { value: new THREE.Color() };
+const MOON_COLOR = new THREE.Color('#8fa8e8');
+let storm = 0, bolt = 0;
 
-function actualizarCielo() {
-  const ang = (mar.hour - 6) / 12 * Math.PI;
+function updateSky() {
+  const ang = (sea.hour - 6) / 12 * Math.PI;
   const elev = Math.asin(Math.sin(ang) * Math.sin(62 * DEG)) / DEG;
   let i = 0;
-  while (i < CLAVES.length - 2 && elev > CLAVES[i + 1][0]) i++;
-  const t = clamp((elev - CLAVES[i][0]) / (CLAVES[i + 1][0] - CLAVES[i][0]), 0, 1);
-  for (let c = 0; c < 7; c++) PAL[c].lerpColors(CLAVES[i][c + 1], CLAVES[i + 1][c + 1], t);
-  const [cenit, horiz, sol, nubeC, nubeO, honda, clara] = PAL;
+  while (i < KEYFRAMES.length - 2 && elev > KEYFRAMES[i + 1][0]) i++;
+  const t = clamp((elev - KEYFRAMES[i][0]) / (KEYFRAMES[i + 1][0] - KEYFRAMES[i][0]), 0, 1);
+  for (let c = 0; c < 7; c++) PAL[c].lerpColors(KEYFRAMES[i][c + 1], KEYFRAMES[i + 1][c + 1], t);
+  const [zenith, horiz, sun, cloudLight, cloudDark, deepC, shallowC] = PAL;
 
-  tormenta = smooth(10, 21, mar.wind);
-  const luzDia = smooth(-10, 20, elev);
-  const agrisar = (col, hex, f) => col.lerp(gris.set(hex).multiplyScalar(0.12 + 0.88 * luzDia), tormenta * f);
-  agrisar(cenit, '#2c3947', 0.9); agrisar(horiz, '#76858f', 0.88);
-  agrisar(nubeC, '#8b98a3', 0.85); agrisar(nubeO, '#27303b', 0.9);
-  agrisar(honda, '#07181f', 0.75); agrisar(clara, '#2b6a63', 0.75);
+  storm = smooth(10, 21, sea.wind);
+  const daylight = smooth(-10, 20, elev);
+  const greyOut = (col, hex, f) => col.lerp(grey.set(hex).multiplyScalar(0.12 + 0.88 * daylight), storm * f);
+  greyOut(zenith, '#2c3947', 0.9); greyOut(horiz, '#76858f', 0.88);
+  greyOut(cloudLight, '#8b98a3', 0.85); greyOut(cloudDark, '#27303b', 0.9);
+  greyOut(deepC, '#07181f', 0.75); greyOut(shallowC, '#2b6a63', 0.75);
 
-  const az = (mar.hour - 12) / 12 * Math.PI * 0.45;
-  const s = U_CIELO.uSunDir.value;
+  const az = (sea.hour - 12) / 12 * Math.PI * 0.45;
+  const s = SKY_U.uSunDir.value;
   if (elev > -3) {
     const e = Math.max(elev, -1) * DEG;
     s.set(Math.sin(az) * Math.cos(e), Math.sin(e), -Math.cos(az) * Math.cos(e));
-    U_CIELO.uSunColor.value.copy(sol).multiplyScalar(smooth(-3, 3, elev) * 1.25 * (1 - 0.88 * tormenta));
+    SKY_U.uSunColor.value.copy(sun).multiplyScalar(smooth(-3, 3, elev) * 1.25 * (1 - 0.88 * storm));
   } else {
-    s.set(-0.35, 0.5, -0.8).normalize();   // la luna toma el relevo
-    U_CIELO.uSunColor.value.copy(COLOR_LUNA).multiplyScalar(smooth(-3, -9, elev) * 0.55 * (1 - 0.8 * tormenta));
+    s.set(-0.35, 0.5, -0.8).normalize();   // the moon takes over
+    SKY_U.uSunColor.value.copy(MOON_COLOR).multiplyScalar(smooth(-3, -9, elev) * 0.55 * (1 - 0.8 * storm));
   }
-  U_CIELO.uZenith.value.copy(cenit); U_CIELO.uHorizon.value.copy(horiz);
-  U_CIELO.uCloudLight.value.copy(nubeC); U_CIELO.uCloudDark.value.copy(nubeO);
-  U_CIELO.uNight.value = smooth(0, -9, elev) * (1 - tormenta);
-  U_CIELO.uCloud.value = lerp(0.34 + mar.wind * 0.008, 0.95, tormenta);
-  U_AGUA_HONDA.value.copy(honda); U_AGUA_CLARA.value.copy(clara);
+  SKY_U.uZenith.value.copy(zenith); SKY_U.uHorizon.value.copy(horiz);
+  SKY_U.uCloudLight.value.copy(cloudLight); SKY_U.uCloudDark.value.copy(cloudDark);
+  SKY_U.uNight.value = smooth(0, -9, elev) * (1 - storm);
+  SKY_U.uCloud.value = lerp(0.34 + sea.wind * 0.008, 0.95, storm);
+  U_WATER_DEEP.value.copy(deepC); U_WATER_SHALLOW.value.copy(shallowC);
 
-  solLuz.position.copy(s).multiplyScalar(30);
-  solLuz.color.copy(U_CIELO.uSunColor.value);
-  solLuz.intensity = 1.9;
-  hemiLuz.color.copy(horiz).lerp(cenit, 0.4);
-  hemiLuz.groundColor.copy(clara);
-  hemiLuz.intensity = 0.55 + rayo * 2;
+  sunLight.position.copy(s).multiplyScalar(30);
+  sunLight.color.copy(SKY_U.uSunColor.value);
+  sunLight.intensity = 1.9;
+  hemiLight.color.copy(horiz).lerp(zenith, 0.4);
+  hemiLight.groundColor.copy(shallowC);
+  hemiLight.intensity = 0.55 + bolt * 2;
 }
 
-/* ═════════════ 6. Océano ═════════════ */
-// Malla fija, muy densa en el centro y estirada hasta el horizonte
-function geometriaMar() {
-  const n = SEG + 1, pos = new Float32Array(n * n * 3), esp = new Float32Array(n * n);
-  const eje = [], paso = [];
+/* ═════════════ 6. Ocean ═════════════ */
+// Fixed mesh, very dense in the center and stretched to the horizon
+function seaGeometry() {
+  const n = SEG + 1, pos = new Float32Array(n * n * 3), spacing = new Float32Array(n * n);
+  const axisPos = [], stepSize = [];
   for (let i = 0; i < n; i++) {
     const u = i / SEG * 2 - 1;
-    eje[i] = 42 * u + 1500 * Math.pow(u, 7);
-    paso[i] = (42 + 10500 * Math.pow(u, 6)) * 2 / SEG;
+    axisPos[i] = 42 * u + 1500 * Math.pow(u, 7);
+    stepSize[i] = (42 + 10500 * Math.pow(u, 6)) * 2 / SEG;
   }
   for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
-    pos[k * 3] = eje[i]; pos[k * 3 + 2] = eje[j];
-    esp[k] = Math.max(paso[i], paso[j]);
+    pos[k * 3] = axisPos[i]; pos[k * 3 + 2] = axisPos[j];
+    spacing[k] = Math.max(stepSize[i], stepSize[j]);
   }
   const idx = new Uint32Array(SEG * SEG * 6);
   for (let j = 0, t = 0; j < SEG; j++) for (let i = 0; i < SEG; i++) {
@@ -558,28 +558,28 @@ function geometriaMar() {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('aSpacing', new THREE.BufferAttribute(esp, 1));
+  g.setAttribute('aSpacing', new THREE.BufferAttribute(spacing, 1));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   return g;
 }
 
-const U_MAR = {
-  ...U_CIELO,
-  uOlaA: { value: uOlaA }, uOlaB: { value: uOlaB },
-  uRipple: { value: texRizos }, uNormalMap: { value: texNormales },
-  uDeep: U_AGUA_HONDA, uShallow: U_AGUA_CLARA,
+const SEA_U = {
+  ...SKY_U,
+  uWaveA: { value: uWaveA }, uWaveB: { value: uWaveB },
+  uRipple: { value: rippleTex }, uNormalMap: { value: normalsTex },
+  uDeep: U_WATER_DEEP, uShallow: U_WATER_SHALLOW,
   uDetail: { value: 0.3 }, uRough: { value: 0.1 }, uFoamThr: { value: 0.4 }, uFoamCov: { value: 0 }, uHs: { value: 0.5 },
   uOff1: { value: new THREE.Vector2() }, uOff2: { value: new THREE.Vector2() }, uFoamOff: { value: new THREE.Vector2() },
-  uDuck: { value: new THREE.Vector4(0, 0, 0, 1) },     // x, z, rumbo, mojado
+  uDuck: { value: new THREE.Vector4(0, 0, 0, 1) },     // x, z, heading, wetness
   uDuckBody: { value: new THREE.Vector4() }, uDuckHead: { value: new THREE.Vector4() }
 };
 
-const matMar = new THREE.ShaderMaterial({
-  uniforms: U_MAR,
+const seaMat = new THREE.ShaderMaterial({
+  uniforms: SEA_U,
   defines: { NW, RIPPLE_SIZE: RS.toFixed(1) },
   vertexShader: /* glsl */`
-    uniform vec4 uOlaA[NW];
-    uniform vec4 uOlaB[NW];
+    uniform vec4 uWaveA[NW];
+    uniform vec4 uWaveB[NW];
     uniform sampler2D uRipple;
     attribute float aSpacing;
     varying vec3 vWorld, vNormalW;
@@ -590,11 +590,11 @@ const matMar = new THREE.ShaderMaterial({
       float jxx = 1.0, jzz = 1.0, jxz = 0.0;
       vec2 dy = vec2(0.0);
       for (int i = 0; i < NW; i++) {
-        vec4 A = uOlaA[i];
-        // Las olas que la malla no puede representar se atenúan (sin moaré en la lejanía)
+        vec4 A = uWaveA[i];
+        // Waves the mesh can't represent are attenuated (no moiré in the distance)
         float a = A.w * clamp((6.2831853 / A.z / aSpacing - 1.6) / 1.6, 0.0, 1.0);
-        float t = A.z * dot(A.xy, p0) - uOlaB[i].x;
-        float s = sin(t), c = cos(t), qa = uOlaB[i].y * a;
+        float t = A.z * dot(A.xy, p0) - uWaveB[i].x;
+        float s = sin(t), c = cos(t), qa = uWaveB[i].y * a;
         d.xz -= A.xy * qa * s;
         d.y += a * c;
         float qk = qa * A.z * c;
@@ -612,7 +612,7 @@ const matMar = new THREE.ShaderMaterial({
       vWorld = w;
       gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
     }`,
-  fragmentShader: GLSL_CIELO + /* glsl */`
+  fragmentShader: GLSL_SKY + /* glsl */`
     uniform sampler2D uRipple, uNormalMap;
     uniform vec3 uDeep, uShallow;
     uniform float uDetail, uRough, uFoamThr, uFoamCov, uHs;
@@ -621,14 +621,14 @@ const matMar = new THREE.ShaderMaterial({
     varying vec3 vWorld, vNormalW;
     varying float vJ;
 
-    // Reflejo analítico del pato: el rayo reflejado contra dos esferas
-    void reflejaPato(vec3 ro, vec3 rd, vec4 sph, vec3 base, inout vec3 refl){
+    // Analytic duck reflection: the reflected ray against two spheres
+    void reflectDuck(vec3 ro, vec3 rd, vec4 sph, vec3 base, inout vec3 refl){
       vec3 oc = ro - sph.xyz;
       float b = dot(oc, rd), c = dot(oc, oc) - sph.w*sph.w, h = b*b - c;
       if (h < 0.0 || -b < 0.0) return;
       vec3 n = normalize(oc + rd * max(-b - sqrt(h), 0.0));
-      vec3 luz = base * (mix(uHorizon, uZenith, 0.3)*0.55 + uSunColor*max(dot(n, uSunDir), 0.0)*0.8 + 0.03);
-      refl = mix(refl, luz, smoothstep(0.0, 0.55, sqrt(h) / sph.w) * 0.85);
+      vec3 lit = base * (mix(uHorizon, uZenith, 0.3)*0.55 + uSunColor*max(dot(n, uSunDir), 0.0)*0.8 + 0.03);
+      refl = mix(refl, lit, smoothstep(0.0, 0.55, sqrt(h) / sph.w) * 0.85);
     }
 
     void main(){
@@ -650,21 +650,21 @@ const matMar = new THREE.ShaderMaterial({
       vec3 R = reflect(-V, N);
       R.y = abs(R.y);
       vec3 refl = skyColor(R, 0.0);
-      reflejaPato(vWorld, R, uDuckBody, vec3(1.0, 0.55, 0.0), refl);
-      reflejaPato(vWorld, R, uDuckHead, vec3(1.0, 0.58, 0.0), refl);
+      reflectDuck(vWorld, R, uDuckBody, vec3(1.0, 0.55, 0.0), refl);
+      reflectDuck(vWorld, R, uDuckHead, vec3(1.0, 0.58, 0.0), refl);
 
-      // Color propio del agua y luz que atraviesa las crestas
-      vec3 ambiente = mix(uHorizon, uZenith, 0.55);
-      float alto = clamp(vWorld.y / (uHs*0.8 + 0.25)*0.5 + 0.5, 0.0, 1.0);
-      vec2 solH = normalize(uSunDir.xz + 1e-4), vistaH = normalize(-V.xz + 1e-4);
-      float contraluz = pow(max(dot(solH, vistaH), 0.0), 3.0) * (1.0 - max(uSunDir.y, 0.0)*0.6);
-      float sss = alto*alto * (0.18 + 1.1*contraluz) * (1.0 - NdV*0.5);
-      vec3 cuerpo = uDeep * (0.35 + 0.75*ambiente + 0.25*uSunColor)
-                  + uShallow * sss * (0.12*ambiente + 0.55*uSunColor)
-                  + uShallow * NdV * NdV * 0.07 * (ambiente + uSunColor);
-      vec3 col = mix(cuerpo, refl, fres);
+      // Water's own color and light passing through the crests
+      vec3 ambient = mix(uHorizon, uZenith, 0.55);
+      float heightF = clamp(vWorld.y / (uHs*0.8 + 0.25)*0.5 + 0.5, 0.0, 1.0);
+      vec2 sunH = normalize(uSunDir.xz + 1e-4), viewH = normalize(-V.xz + 1e-4);
+      float backlight = pow(max(dot(sunH, viewH), 0.0), 3.0) * (1.0 - max(uSunDir.y, 0.0)*0.6);
+      float sss = heightF*heightF * (0.18 + 1.1*backlight) * (1.0 - NdV*0.5);
+      vec3 waterCol = uDeep * (0.35 + 0.75*ambient + 0.25*uSunColor)
+                  + uShallow * sss * (0.12*ambient + 0.55*uSunColor)
+                  + uShallow * NdV * NdV * 0.07 * (ambient + uSunColor);
+      vec3 col = mix(waterCol, refl, fres);
 
-      // Destello del sol (GGX)
+      // Sun glint (GGX)
       vec3 H = normalize(V + uSunDir);
       float a = clamp(uRough + dist*0.0006, 0.04, 0.34), a2 = a*a;
       float NdH = max(dot(N, H), 0.0);
@@ -672,49 +672,49 @@ const matMar = new THREE.ShaderMaterial({
       float D = a2 / (3.14159 * den * den);
       col += uSunColor * min(D * (0.03 + 0.3*pow(1.0 - max(dot(V, H), 0.0), 5.0)), 9.0) * step(0.0, uSunDir.y);
 
-      // Espuma: crestas comprimidas, estelas y contacto con el pato
-      float cresta = clamp((uFoamThr - vJ) * 1.9, 0.0, 1.0);
+      // Foam: compressed crests, wakes and contact with the duck
+      float crest = clamp((uFoamThr - vJ) * 1.9, 0.0, 1.0);
       vec2 rel = vWorld.xz - uDuck.xy;
       float cs = cos(uDuck.z), sn = sin(uDuck.z);
       vec2 loc = vec2(rel.x*cs - rel.y*sn, rel.x*sn + rel.y*cs);
       float dp = length(loc / vec2(1.0, 1.3));
-      float anillo = exp(-pow((dp - 0.93)/0.17, 2.0)) * uDuck.w;
+      float ring = exp(-pow((dp - 0.93)/0.17, 2.0)) * uDuck.w;
       vec4 t1 = texture2D(uNoise, vWorld.xz*0.093 - uFoamOff);
       vec4 t2 = texture2D(uNoise, vWorld.xz*0.31 + uFoamOff*0.6);
-      float manchas = smoothstep(0.58, 0.85, texture2D(uNoise, vWorld.xz*0.021 - uFoamOff*0.4).r);
-      float cantidad = clamp(cresta + rip.a*0.85 + anillo*0.55 + manchas*uFoamCov*0.42, 0.0, 1.15);
-      float textura = t1.g*0.45 + t2.g*0.25 + t2.b*0.3;
-      float espuma = smoothstep(1.0 - cantidad, 1.28 - cantidad, textura) * clamp(cantidad*2.5, 0.0, 1.0);
-      vec3 colEspuma = vec3(0.82, 0.87, 0.9) * (ambiente*0.75 + uSunColor*(0.25 + 0.45*max(dot(N, uSunDir), 0.0)) + uFlash*0.4 + 0.02);
-      col = mix(col, colEspuma, espuma * 0.9);
+      float patches = smoothstep(0.58, 0.85, texture2D(uNoise, vWorld.xz*0.021 - uFoamOff*0.4).r);
+      float amount = clamp(crest + rip.a*0.85 + ring*0.55 + patches*uFoamCov*0.42, 0.0, 1.15);
+      float texv = t1.g*0.45 + t2.g*0.25 + t2.b*0.3;
+      float foam = smoothstep(1.0 - amount, 1.28 - amount, texv) * clamp(amount*2.5, 0.0, 1.0);
+      vec3 foamCol = vec3(0.82, 0.87, 0.9) * (ambient*0.75 + uSunColor*(0.25 + 0.45*max(dot(N, uSunDir), 0.0)) + uFlash*0.4 + 0.02);
+      col = mix(col, foamCol, foam * 0.9);
 
       col *= 1.0 - 0.3 * exp(-dp*dp*0.9) * uDuck.w;
       col += uFlash * vec3(0.12, 0.15, 0.22) * fres;
 
-      // Niebla que funde el mar con el horizonte
-      float niebla = 1.0 - exp(-pow(dist * (0.0021 + 0.0012*uCloud*uCloud), 1.6));
-      if (niebla > 0.002) col = mix(col, skyColor(normalize(vec3(-V.x, 0.012, -V.z)), 0.0), niebla);
+      // Fog blending the sea into the horizon
+      float fog = 1.0 - exp(-pow(dist * (0.0021 + 0.0012*uCloud*uCloud), 1.6));
+      if (fog > 0.002) col = mix(col, skyColor(normalize(vec3(-V.x, 0.012, -V.z)), 0.0), fog);
 
       gl_FragColor = vec4(col, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`
 });
-const oceano = new THREE.Mesh(geometriaMar(), matMar);
-oceano.frustumCulled = false;
-scene.add(oceano);
+const ocean = new THREE.Mesh(seaGeometry(), seaMat);
+ocean.frustumCulled = false;
+scene.add(ocean);
 
-/* ═════════════ 7. El pato de goma ═════════════ */
-const goma = (color, extra = {}) => new THREE.MeshPhysicalMaterial({
+/* ═════════════ 7. The rubber duck ═════════════ */
+const rubber = (color, extra = {}) => new THREE.MeshPhysicalMaterial({
   color, roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.18, ...extra });
-const mAmarillo = goma(0xffc400, { emissive: 0x2a1800, emissiveIntensity: 0.35 });
-const mNaranja = goma(0xff6a0d, { emissive: 0x2a0800, emissiveIntensity: 0.3 });
-const mBlanco = goma(0xffffff, { roughness: 0.15 });
-const mNegro = goma(0x0b0b10, { roughness: 0.08 });
-const mBrillo = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const mYellow = rubber(0xffc400, { emissive: 0x2a1800, emissiveIntensity: 0.35 });
+const mOrange = rubber(0xff6a0d, { emissive: 0x2a0800, emissiveIntensity: 0.3 });
+const mWhite = rubber(0xffffff, { roughness: 0.15 });
+const mBlack = rubber(0x0b0b10, { roughness: 0.08 });
+const mGlint = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
-// Esfera deformada y sin costuras
-function bola(sx, sy, sz, deformar, ws = 40, hs = 28) {
+// Deformed seamless sphere
+function blob(sx, sy, sz, deform, ws = 40, hs = 28) {
   let g = new THREE.SphereGeometry(1, ws, hs);
   g.deleteAttribute('uv'); g.deleteAttribute('normal');
   g = mergeVertices(g, 1e-4);
@@ -723,103 +723,103 @@ function bola(sx, sy, sz, deformar, ws = 40, hs = 28) {
     v.fromBufferAttribute(p, i);
     const u = v.clone();
     v.set(v.x * sx, v.y * sy, v.z * sz);
-    if (deformar) deformar(v, u);
+    if (deform) deform(v, u);
     p.setXYZ(i, v.x, v.y, v.z);
   }
   g.computeVertexNormals();
   return g;
 }
-const malla = (g, m, x = 0, y = 0, z = 0, padre) => {
-  const o = new THREE.Mesh(g, m); o.position.set(x, y, z); if (padre) padre.add(o); return o;
+const addMesh = (g, m, x = 0, y = 0, z = 0, parent) => {
+  const o = new THREE.Mesh(g, m); o.position.set(x, y, z); if (parent) parent.add(o); return o;
 };
 
-const pato = new THREE.Group();      // origen = centro de masas
-const modelo = new THREE.Group();    // para aplastar y estirar
-pato.add(modelo);
-pato.scale.setScalar(1.15);
-scene.add(pato);
+const duck = new THREE.Group();      // origin = center of mass
+const model = new THREE.Group();    // for squash and stretch
+duck.add(model);
+duck.scale.setScalar(1.15);
+scene.add(duck);
 
-malla(bola(0.84, 0.62, 1.08, (v, u) => {
-  if (u.z < 0) {                              // cola respingona
+addMesh(blob(0.84, 0.62, 1.08, (v, u) => {
+  if (u.z < 0) {                              // perky tail
     const t = -u.z;
     v.y += Math.pow(t, 3.2) * 0.46 * (0.65 + 0.35 * u.y);
     v.x *= 1 - Math.pow(t, 2.5) * 0.45;
     v.z -= Math.pow(t, 5) * 0.2;
-  } else v.y += u.z * u.z * 0.07;             // pecho lleno
+  } else v.y += u.z * u.z * 0.07;             // full chest
   if (v.y < -0.34) v.y = -0.34 + (v.y + 0.34) * 0.42;
-}, 64, 44), mAmarillo, 0, 0, 0, modelo);
+}, 64, 44), mYellow, 0, 0, 0, model);
 
-const cabeza = new THREE.Group();
-cabeza.position.set(0, 0.4, 0.5);
-cabeza.rotation.order = 'YXZ';
-modelo.add(cabeza);
+const head = new THREE.Group();
+head.position.set(0, 0.4, 0.5);
+head.rotation.order = 'YXZ';
+model.add(head);
 const CY = 0.47, CZ = 0.08;
-malla(bola(0.53, 0.52, 0.52), mAmarillo, 0, CY, CZ, cabeza);
-malla(bola(0.34, 0.36, 0.34), mAmarillo, 0, 0.13, 0, cabeza);
+addMesh(blob(0.53, 0.52, 0.52), mYellow, 0, CY, CZ, head);
+addMesh(blob(0.34, 0.36, 0.34), mYellow, 0, 0.13, 0, head);
 
-malla(bola(0.27, 0.085, 0.29, (v, u) => {
+addMesh(blob(0.27, 0.085, 0.29, (v, u) => {
   v.y += Math.pow(Math.max(u.z, 0), 2) * 0.07;
   v.x *= 1 - Math.max(u.z, 0) * 0.12;
-}), mNaranja, 0, CY - 0.07, CZ + 0.55, cabeza);
-const mandibula = new THREE.Group();
-mandibula.position.set(0, CY - 0.13, CZ + 0.34);
-cabeza.add(mandibula);
-malla(bola(0.19, 0.05, 0.21), mNaranja, 0, -0.025, 0.14, mandibula);
+}), mOrange, 0, CY - 0.07, CZ + 0.55, head);
+const jaw = new THREE.Group();
+jaw.position.set(0, CY - 0.13, CZ + 0.34);
+head.add(jaw);
+addMesh(blob(0.19, 0.05, 0.21), mOrange, 0, -0.025, 0.14, jaw);
 
-const ojos = [];
-for (const lado of [-1, 1]) {
-  const dir = V3(lado * 0.46, 0.24, 0.86).normalize();
-  const ojo = new THREE.Group();
-  ojo.position.copy(dir).multiplyScalar(0.49).add(V3(0, CY, CZ));
-  ojo.quaternion.setFromUnitVectors(V3(0, 0, 1), dir);
-  malla(bola(0.125, 0.14, 0.07, null, 24, 16), mBlanco, 0, 0, 0, ojo);
-  const pupila = new THREE.Group(); ojo.add(pupila);
-  malla(bola(0.078, 0.092, 0.045, null, 20, 14), mNegro, 0, 0, 0.05, pupila);
-  malla(new THREE.SphereGeometry(0.024, 10, 8), mBrillo, -0.025, 0.035, 0.095, pupila);
-  cabeza.add(ojo);
-  ojos.push({ ojo, pupila });
+const eyes = [];
+for (const side of [-1, 1]) {
+  const dir = V3(side * 0.46, 0.24, 0.86).normalize();
+  const eye = new THREE.Group();
+  eye.position.copy(dir).multiplyScalar(0.49).add(V3(0, CY, CZ));
+  eye.quaternion.setFromUnitVectors(V3(0, 0, 1), dir);
+  addMesh(blob(0.125, 0.14, 0.07, null, 24, 16), mWhite, 0, 0, 0, eye);
+  const pupil = new THREE.Group(); eye.add(pupil);
+  addMesh(blob(0.078, 0.092, 0.045, null, 20, 14), mBlack, 0, 0, 0.05, pupil);
+  addMesh(new THREE.SphereGeometry(0.024, 10, 8), mGlint, -0.025, 0.035, 0.095, pupil);
+  head.add(eye);
+  eyes.push({ eye, pupil });
 }
-const rizoPelo = malla(new THREE.TorusGeometry(0.11, 0.034, 10, 24, Math.PI * 1.35), mAmarillo, 0, CY + 0.57, CZ - 0.04, cabeza);
-rizoPelo.rotation.set(0, Math.PI / 2, -0.2);
+const curl = addMesh(new THREE.TorusGeometry(0.11, 0.034, 10, 24, Math.PI * 1.35), mYellow, 0, CY + 0.57, CZ - 0.04, head);
+curl.rotation.set(0, Math.PI / 2, -0.2);
 
-const alas = [-1, 1].map(lado => {
-  const pivote = new THREE.Group();
-  pivote.position.set(lado * 0.73, 0.1, 0.22);
-  modelo.add(pivote);
-  malla(bola(0.14, 0.27, 0.56, (v, u) => {
-    if (u.z < 0) { const t = -u.z; v.y = v.y * (1 - t * 0.6) + t * t * 0.2; v.x -= lado * t * t * 0.13; }
-  }), mAmarillo, lado * 0.04, 0, -0.26, pivote);
-  return { pivote, lado };
+const wings = [-1, 1].map(side => {
+  const pivot = new THREE.Group();
+  pivot.position.set(side * 0.73, 0.1, 0.22);
+  model.add(pivot);
+  addMesh(blob(0.14, 0.27, 0.56, (v, u) => {
+    if (u.z < 0) { const t = -u.z; v.y = v.y * (1 - t * 0.6) + t * t * 0.2; v.x -= side * t * t * 0.13; }
+  }), mYellow, side * 0.04, 0, -0.26, pivot);
+  return { pivot, side };
 });
 
-/* ── Cuerpo rígido con flotación por puntos ── */
-const PUNTOS = [[0, 0], [0.62, 0], [-0.62, 0], [0, 0.92], [0, -0.92], [0.44, 0.6], [-0.44, 0.6], [0.44, -0.6], [-0.44, -0.6]]
+/* ── Rigid body with point-based buoyancy ── */
+const HULL_POINTS = [[0, 0], [0.62, 0], [-0.62, 0], [0, 0.92], [0, -0.92], [0.44, 0.6], [-0.44, 0.6], [0.44, -0.6], [-0.44, -0.6]]
   .map(([x, z]) => V3(x, -0.27, z).multiplyScalar(1.15));
 const RP = 0.38;
-const cuerpo = {
+const duckBody = {
   p: V3(0, 0.6, 0), v: V3(), w: V3(), q: new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), 0.55),
-  mojado: 0, agarrado: false, destino: V3(), ancla: V3(0, 0.62, 0.3), aplaste: 0, vAplaste: 0
+  wet: 0, grabbed: false, dest: V3(), anchor: V3(0, 0.62, 0.3), squash: 0, vSquash: 0
 };
-const S0 = {}, SP = { r: V3(), p: V3(), f: V3(), t: V3(), F: V3(), T: V3(), arriba: V3(), frente: V3(), dq: new THREE.Quaternion() };
-let rumboDeseado = 0, fuerzaRumbo = 0, nadar = V3(), rafaga = 0;
+const S0 = {}, SP = { r: V3(), p: V3(), f: V3(), t: V3(), F: V3(), T: V3(), up: V3(), fwd: V3(), dq: new THREE.Quaternion() };
+let wantedHeading = 0, headingGain = 0, swim = V3(), gust = 0;
 
-function pasoPato(dt) {
-  const { F, T, r, p, f, t, arriba, frente, dq } = SP;
-  const c = cuerpo;
-  superficie(c.p.x, c.p.z, S0);
+function stepDuck(dt) {
+  const { F, T, r, p, f, t, up, fwd, dq } = SP;
+  const c = duckBody;
+  surface(c.p.x, c.p.z, S0);
   F.set(0, -G, 0); T.set(0, 0, 0);
   let sub = 0;
-  for (const local of PUNTOS) {
+  for (const local of HULL_POINTS) {
     r.copy(local).applyQuaternion(c.q);
     p.copy(c.p).add(r);
-    const h = alturaOlas(p.x, p.z, 2) + rizo(p.x, p.z) * 0.25;
+    const h = waveHeight(p.x, p.z, 2) + ripple(p.x, p.z) * 0.25;
     const s = clamp((h - p.y + RP) / (2 * RP), 0, 1);
     if (s <= 0) continue;
     sub += s;
-    const k = s / PUNTOS.length;
-    // Empuje de Arquímedes, algo inclinado según la pendiente (el pato "surfea")
+    const k = s / HULL_POINTS.length;
+    // Archimedes buoyancy, tilted a bit with the slope (the duck "surfs")
     f.set(S0.nx * 0.55, lerp(1, S0.ny, 0.55), S0.nz * 0.55).multiplyScalar(1.75 * G * k);
-    // Rozamiento respecto a la velocidad orbital del agua
+    // Friction relative to the water's orbital velocity
     t.copy(c.w).cross(r).add(c.v);
     f.x += (S0.vx - t.x) * 1.7 * k;
     f.y += (S0.vy - t.y) * 6.0 * k;
@@ -827,72 +827,72 @@ function pasoPato(dt) {
     F.add(f);
     T.add(r.cross(f));
   }
-  sub /= PUNTOS.length;
+  sub /= HULL_POINTS.length;
 
-  arriba.set(0, 1, 0).applyQuaternion(c.q);
-  frente.set(0, 0, 1).applyQuaternion(c.q);
-  // Autoadrizado: el lastre del pato siempre lo devuelve a su sitio
-  const par = (c.agarrado ? 1.2 : 1.5 + 6 * sub) + (arriba.y < 0.35 ? 5 : 0);
-  T.x += -arriba.z * par; T.z += arriba.x * par;
-  if (arriba.y < -0.96) T.z += 3;
+  up.set(0, 1, 0).applyQuaternion(c.q);
+  fwd.set(0, 0, 1).applyQuaternion(c.q);
+  // Self-righting: the duck's ballast always brings it back upright
+  const righting = (c.grabbed ? 1.2 : 1.5 + 6 * sub) + (up.y < 0.35 ? 5 : 0);
+  T.x += -up.z * righting; T.z += up.x * righting;
+  if (up.y < -0.96) T.z += 3;
 
-  const wx = Math.sin(mar.windDir * DEG), wz = -Math.cos(mar.windDir * DEG);
-  const viento = mar.wind * mar.wind * 0.0017 * (1 + 0.6 * rafaga);
-  F.x += wx * viento; F.z += wz * viento;
+  const wx = Math.sin(sea.windDir * DEG), wz = -Math.cos(sea.windDir * DEG);
+  const windF = sea.wind * sea.wind * 0.0017 * (1 + 0.6 * gust);
+  F.x += wx * windF; F.z += wz * windF;
 
-  if (c.agarrado) {
-    r.copy(c.ancla).applyQuaternion(c.q);
+  if (c.grabbed) {
+    r.copy(c.anchor).applyQuaternion(c.q);
     p.copy(c.p).add(r);
     t.copy(c.w).cross(r).add(c.v);
-    f.copy(c.destino).sub(p).multiplyScalar(48).addScaledVector(t, -9).clampLength(0, 110);
+    f.copy(c.dest).sub(p).multiplyScalar(48).addScaledVector(t, -9).clampLength(0, 110);
     f.y += G * 0.8;
     F.add(f);
     T.add(r.cross(f.multiplyScalar(0.55)));
   } else {
-    F.addScaledVector(nadar, sub > 0.05 ? 1 : 0);
-    // Guiñada: hacia donde quiera mirar el pato
-    const rumbo = Math.atan2(frente.x, frente.z);
-    T.y += (wrapPi(rumboDeseado - rumbo) * fuerzaRumbo - c.w.y * 0.6) * Math.min(1, sub * 3);
+    F.addScaledVector(swim, sub > 0.05 ? 1 : 0);
+    // Yaw: wherever the duck wants to face
+    const heading = Math.atan2(fwd.x, fwd.z);
+    T.y += (wrapPi(wantedHeading - heading) * headingGain - c.w.y * 0.6) * Math.min(1, sub * 3);
     const d = Math.hypot(c.p.x, c.p.z);
-    if (d > RADIO_JUEGO) {                    // corriente que lo devuelve a la zona
-      F.x -= c.p.x / d * (d - RADIO_JUEGO) * 1.5;
-      F.z -= c.p.z / d * (d - RADIO_JUEGO) * 1.5;
+    if (d > PLAY_RADIUS) {                    // current that brings it back to the area
+      F.x -= c.p.x / d * (d - PLAY_RADIUS) * 1.5;
+      F.z -= c.p.z / d * (d - PLAY_RADIUS) * 1.5;
     }
   }
 
   c.w.addScaledVector(T, dt / 0.55);
-  c.w.multiplyScalar(Math.exp(-dt * (0.5 + 2.8 * sub + (c.agarrado ? 1.8 : 0))));
+  c.w.multiplyScalar(Math.exp(-dt * (0.5 + 2.8 * sub + (c.grabbed ? 1.8 : 0))));
   c.w.clampLength(0, 9);
   c.v.addScaledVector(F, dt);
   c.v.multiplyScalar(Math.exp(-dt * 0.12));
   c.v.clampLength(0, 22);
   c.p.addScaledVector(c.v, dt);
-  const giro = c.w.length();
-  if (giro > 1e-5) c.q.premultiply(dq.setFromAxisAngle(t.copy(c.w).divideScalar(giro), giro * dt)).normalize();
+  const spin = c.w.length();
+  if (spin > 1e-5) c.q.premultiply(dq.setFromAxisAngle(t.copy(c.w).divideScalar(spin), spin * dt)).normalize();
 
   if (c.p.y < S0.h - 1.6) { c.p.y = S0.h - 1.6; c.v.y = Math.max(c.v.y, 0); }
   if (!Number.isFinite(c.p.x + c.p.y + c.p.z)) { c.p.set(0, 2, 0); c.v.set(0, 0, 0); c.w.set(0, 0, 0); c.q.identity(); }
 
-  // Entrada en el agua
-  if (c.mojado < 0.03 && sub > 0.06 && c.v.y < -1.6) {
-    const golpe = clamp(-c.v.y / 6, 0.2, 1.4);
-    salpicar(c.p.x, S0.h, c.p.z, golpe);
-    c.vAplaste += golpe * 2.6;
-    if (golpe > 0.6) decir(elegir(['¡Chof!', '¡Al agua, patos!', '¡Yuju!']), 1.4);
+  // Entering the water
+  if (c.wet < 0.03 && sub > 0.06 && c.v.y < -1.6) {
+    const impact = clamp(-c.v.y / 6, 0.2, 1.4);
+    splash(c.p.x, S0.h, c.p.z, impact);
+    c.vSquash += impact * 2.6;
+    if (impact > 0.6) say(pick(['Splash!', 'Duck overboard!', 'Yoo-hoo!']), 1.4);
   }
-  c.mojado = sub;
+  c.wet = sub;
 }
 
-/* ═════════════ 8. Partículas: salpicaduras, rociones y lluvia ═════════════ */
-const NP = MOVIL ? 400 : 800;
-const pPos = new Float32Array(NP * 3), pVel = new Float32Array(NP * 3), pVida = new Float32Array(NP),
-      pMax = new Float32Array(NP), pTam = new Float32Array(NP), pAlfa = new Float32Array(NP), pSuelo = new Float32Array(NP);
-let pSig = 0;
-const geoGotas = new THREE.BufferGeometry();
-geoGotas.setAttribute('position', new THREE.BufferAttribute(pPos, 3).setUsage(THREE.DynamicDrawUsage));
-geoGotas.setAttribute('aSize', new THREE.BufferAttribute(pTam, 1).setUsage(THREE.DynamicDrawUsage));
-geoGotas.setAttribute('aAlpha', new THREE.BufferAttribute(pAlfa, 1).setUsage(THREE.DynamicDrawUsage));
-const matGotas = new THREE.ShaderMaterial({
+/* ═════════════ 8. Particles: splashes, spray and rain ═════════════ */
+const NP = MOBILE ? 400 : 800;
+const pPos = new Float32Array(NP * 3), pVel = new Float32Array(NP * 3), pLife = new Float32Array(NP),
+      pMax = new Float32Array(NP), pSize = new Float32Array(NP), pAlpha = new Float32Array(NP), pFloor = new Float32Array(NP);
+let pNext = 0;
+const dropGeo = new THREE.BufferGeometry();
+dropGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3).setUsage(THREE.DynamicDrawUsage));
+dropGeo.setAttribute('aSize', new THREE.BufferAttribute(pSize, 1).setUsage(THREE.DynamicDrawUsage));
+dropGeo.setAttribute('aAlpha', new THREE.BufferAttribute(pAlpha, 1).setUsage(THREE.DynamicDrawUsage));
+const dropMat = new THREE.ShaderMaterial({
   uniforms: { uScale: { value: 500 }, uColor: { value: new THREE.Color(1, 1, 1) } },
   transparent: true, depthWrite: false,
   vertexShader: `attribute float aSize, aAlpha; uniform float uScale; varying float vA;
@@ -905,340 +905,340 @@ const matGotas = new THREE.ShaderMaterial({
       #include <colorspace_fragment>
     }`
 });
-const gotas = new THREE.Points(geoGotas, matGotas);
-gotas.frustumCulled = false; gotas.renderOrder = 8;
-scene.add(gotas);
+const drops = new THREE.Points(dropGeo, dropMat);
+drops.frustumCulled = false; drops.renderOrder = 8;
+scene.add(drops);
 
-function gota(x, y, z, vx, vy, vz, vida, tam) {
-  const i = pSig = (pSig + 1) % NP;
+function drop(x, y, z, vx, vy, vz, life, size) {
+  const i = pNext = (pNext + 1) % NP;
   pPos.set([x, y, z], i * 3); pVel.set([vx, vy, vz], i * 3);
-  pVida[i] = pMax[i] = vida; pTam[i] = tam; pSuelo[i] = y - 0.35;
+  pLife[i] = pMax[i] = life; pSize[i] = size; pFloor[i] = y - 0.35;
 }
-function salpicar(x, y, z, fuerza) {
-  const n = Math.floor((TACTIL ? 30 : 50) * fuerza);
+function splash(x, y, z, strength) {
+  const n = Math.floor((TOUCH ? 30 : 50) * strength);
   for (let i = 0; i < n; i++) {
-    const a = Math.random() * TAU, r = Math.random() * 0.8 * fuerza + 0.1, v = (0.6 + Math.random() * 2) * Math.sqrt(fuerza);
-    gota(x + Math.cos(a) * r, y + 0.05, z + Math.sin(a) * r, Math.cos(a) * v, 1.5 + Math.random() * 3.5 * fuerza, Math.sin(a) * v,
+    const a = Math.random() * TAU, r = Math.random() * 0.8 * strength + 0.1, v = (0.6 + Math.random() * 2) * Math.sqrt(strength);
+    drop(x + Math.cos(a) * r, y + 0.05, z + Math.sin(a) * r, Math.cos(a) * v, 1.5 + Math.random() * 3.5 * strength, Math.sin(a) * v,
          0.6 + Math.random() * 0.8, 0.05 + Math.random() * 0.12);
   }
-  perturbar(x, z, 0.6 + fuerza * 0.7, -0.2 * Math.min(fuerza, 1.2));
-  perturbar(x, z, 0.8 + fuerza * 0.8, 0.45 * fuerza, rF);
-  sonidoChof(fuerza);
+  disturb(x, z, 0.6 + strength * 0.7, -0.2 * Math.min(strength, 1.2));
+  disturb(x, z, 0.8 + strength * 0.8, 0.45 * strength, rF);
+  splashSound(strength);
 }
-function actualizarGotas(dt) {
-  const wx = Math.sin(mar.windDir * DEG) * mar.wind * 0.3, wz = -Math.cos(mar.windDir * DEG) * mar.wind * 0.3;
-  const arrastre = 1 - Math.exp(-dt * 0.9);
+function updateDrops(dt) {
+  const wx = Math.sin(sea.windDir * DEG) * sea.wind * 0.3, wz = -Math.cos(sea.windDir * DEG) * sea.wind * 0.3;
+  const drag = 1 - Math.exp(-dt * 0.9);
   for (let i = 0; i < NP; i++) {
-    if (pVida[i] <= 0) { pAlfa[i] = 0; continue; }
-    pVida[i] -= dt;
+    if (pLife[i] <= 0) { pAlpha[i] = 0; continue; }
+    pLife[i] -= dt;
     const k = i * 3;
-    pVel[k] += (wx - pVel[k]) * arrastre; pVel[k + 2] += (wz - pVel[k + 2]) * arrastre; pVel[k + 1] -= G * dt;
+    pVel[k] += (wx - pVel[k]) * drag; pVel[k + 2] += (wz - pVel[k + 2]) * drag; pVel[k + 1] -= G * dt;
     pPos[k] += pVel[k] * dt; pPos[k + 1] += pVel[k + 1] * dt; pPos[k + 2] += pVel[k + 2] * dt;
-    if (pVel[k + 1] < 0 && pPos[k + 1] < pSuelo[i]) pVida[i] = 0;
-    pAlfa[i] = clamp(pVida[i] / pMax[i] * 1.6, 0, 1) * 0.8;
+    if (pVel[k + 1] < 0 && pPos[k + 1] < pFloor[i]) pLife[i] = 0;
+    pAlpha[i] = clamp(pLife[i] / pMax[i] * 1.6, 0, 1) * 0.8;
   }
-  geoGotas.attributes.position.needsUpdate = geoGotas.attributes.aSize.needsUpdate = geoGotas.attributes.aAlpha.needsUpdate = true;
+  dropGeo.attributes.position.needsUpdate = dropGeo.attributes.aSize.needsUpdate = dropGeo.attributes.aAlpha.needsUpdate = true;
 }
 const SR = {};
-function rociones() {   // el viento arranca espuma de las crestas
-  if (mar.wind < 11) return;
+function spray() {   // the wind rips foam off the crests
+  if (sea.wind < 11) return;
   for (let n = 0; n < 5; n++) {
     const x = controls.target.x + (Math.random() - 0.5) * 36, z = controls.target.z + (Math.random() - 0.5) * 36;
-    superficie(x, z, SR);
+    surface(x, z, SR);
     if (SR.J > 0.42 || SR.h < W.Hs * 0.18) continue;
-    const v = mar.wind * 0.22, wx = Math.sin(mar.windDir * DEG), wz = -Math.cos(mar.windDir * DEG);
+    const v = sea.wind * 0.22, wx = Math.sin(sea.windDir * DEG), wz = -Math.cos(sea.windDir * DEG);
     for (let i = 0; i < 9; i++)
-      gota(x + Math.random() - 0.5, SR.h, z + Math.random() - 0.5,
+      drop(x + Math.random() - 0.5, SR.h, z + Math.random() - 0.5,
            wx * v + Math.random() - 0.5, 0.6 + Math.random() * 1.8, wz * v + Math.random() - 0.5, 0.5 + Math.random() * 0.7, 0.06 + Math.random() * 0.14);
-    perturbar(x, z, 1.2, 0.35, rF);
+    disturb(x, z, 1.2, 0.35, rF);
   }
 }
 
-const NL = MOVIL ? 450 : 900;
-const llPos = new Float32Array(NL * 6), llBase = Array.from({ length: NL }, () => V3((Math.random() - 0.5) * 50, Math.random() * 22, (Math.random() - 0.5) * 50));
-const geoLluvia = new THREE.BufferGeometry();
-geoLluvia.setAttribute('position', new THREE.BufferAttribute(llPos, 3).setUsage(THREE.DynamicDrawUsage));
-const matLluvia = new THREE.LineBasicMaterial({ color: 0xaec4d8, transparent: true, opacity: 0, depthWrite: false });
-const lluvia = new THREE.LineSegments(geoLluvia, matLluvia);
-lluvia.frustumCulled = false; lluvia.renderOrder = 9;
-scene.add(lluvia);
-function actualizarLluvia(dt) {
-  const fuerza = smooth(13, 20, mar.wind);
-  lluvia.visible = fuerza > 0.01;
-  if (!lluvia.visible) return;
-  matLluvia.opacity = fuerza * 0.45;
-  const vx = Math.sin(mar.windDir * DEG) * mar.wind * 0.35, vz = -Math.cos(mar.windDir * DEG) * mar.wind * 0.35, vy = -17;
-  const envolver = x => ((x + 25) % 50 + 50) % 50 - 25;
+const NL = MOBILE ? 450 : 900;
+const rainPos = new Float32Array(NL * 6), rainBase = Array.from({ length: NL }, () => V3((Math.random() - 0.5) * 50, Math.random() * 22, (Math.random() - 0.5) * 50));
+const rainGeo = new THREE.BufferGeometry();
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3).setUsage(THREE.DynamicDrawUsage));
+const rainMat = new THREE.LineBasicMaterial({ color: 0xaec4d8, transparent: true, opacity: 0, depthWrite: false });
+const rain = new THREE.LineSegments(rainGeo, rainMat);
+rain.frustumCulled = false; rain.renderOrder = 9;
+scene.add(rain);
+function updateRain(dt) {
+  const strength = smooth(13, 20, sea.wind);
+  rain.visible = strength > 0.01;
+  if (!rain.visible) return;
+  rainMat.opacity = strength * 0.45;
+  const vx = Math.sin(sea.windDir * DEG) * sea.wind * 0.35, vz = -Math.cos(sea.windDir * DEG) * sea.wind * 0.35, vy = -17;
+  const wrap = x => ((x + 25) % 50 + 50) % 50 - 25;
   for (let i = 0; i < NL; i++) {
-    const g = llBase[i];
-    g.x = envolver(g.x + vx * dt); g.z = envolver(g.z + vz * dt); g.y += vy * dt;
+    const g = rainBase[i];
+    g.x = wrap(g.x + vx * dt); g.z = wrap(g.z + vz * dt); g.y += vy * dt;
     if (g.y < -3) g.y += 22;
     const x = controls.target.x + g.x, z = controls.target.z + g.z, k = i * 6;
-    llPos[k] = x; llPos[k + 1] = g.y; llPos[k + 2] = z;
-    llPos[k + 3] = x - vx * 0.035; llPos[k + 4] = g.y - vy * 0.035; llPos[k + 5] = z - vz * 0.035;
+    rainPos[k] = x; rainPos[k + 1] = g.y; rainPos[k + 2] = z;
+    rainPos[k + 3] = x - vx * 0.035; rainPos[k + 4] = g.y - vy * 0.035; rainPos[k + 5] = z - vz * 0.035;
   }
-  geoLluvia.attributes.position.needsUpdate = true;
-  for (let i = 0; i < 4; i++) if (Math.random() < fuerza) perturbar((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 0.45, -0.035);
+  rainGeo.attributes.position.needsUpdate = true;
+  for (let i = 0; i < 4; i++) if (Math.random() < strength) disturb((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 0.45, -0.035);
 }
 
-/* ═════════════ 9. Pan ═════════════ */
-const migas = [];
-const geoMiga = new THREE.IcosahedronGeometry(0.15, 0);
-const mMiga = new THREE.MeshStandardMaterial({ color: 0xd99a4e, roughness: 0.9, flatShading: true });
-let comidas = 0;
-function echarPan() {
+/* ═════════════ 9. Bread ═════════════ */
+const crumbs = [];
+const crumbGeo = new THREE.IcosahedronGeometry(0.15, 0);
+const crumbMat = new THREE.MeshStandardMaterial({ color: 0xd99a4e, roughness: 0.9, flatShading: true });
+let eaten = 0;
+function throwBread() {
   const base = Math.random() * TAU, dist = 3.5 + Math.random() * 2.5;
-  let cx = cuerpo.p.x + Math.cos(base) * dist, cz = cuerpo.p.z + Math.sin(base) * dist;
+  let cx = duckBody.p.x + Math.cos(base) * dist, cz = duckBody.p.z + Math.sin(base) * dist;
   const r = Math.hypot(cx, cz);
-  if (r > RADIO_JUEGO - 2) { cx *= (RADIO_JUEGO - 2) / r; cz *= (RADIO_JUEGO - 2) / r; }
-  for (let i = 0; i < 5 && migas.length < 30; i++) {
-    const m = malla(geoMiga, mMiga, cx + (Math.random() - 0.5) * 2, 3 + Math.random() * 2, cz + (Math.random() - 0.5) * 2);
+  if (r > PLAY_RADIUS - 2) { cx *= (PLAY_RADIUS - 2) / r; cz *= (PLAY_RADIUS - 2) / r; }
+  for (let i = 0; i < 5 && crumbs.length < 30; i++) {
+    const m = addMesh(crumbGeo, crumbMat, cx + (Math.random() - 0.5) * 2, 3 + Math.random() * 2, cz + (Math.random() - 0.5) * 2);
     m.rotation.set(Math.random() * 6, Math.random() * 6, 0);
     m.scale.setScalar(0.7 + Math.random() * 0.6);
     scene.add(m);
-    migas.push({ m, vy: 0, mojada: false });
+    crumbs.push({ m, vy: 0, soaked: false });
   }
-  decir('¿Eso es pan?', 1.6);
-  cuerpo.vAplaste -= 1.2;
+  say('Is that bread?', 1.6);
+  duckBody.vSquash -= 1.2;
 }
-function actualizarMigas(dt) {
-  const wx = Math.sin(mar.windDir * DEG) * mar.wind * 0.025, wz = -Math.cos(mar.windDir * DEG) * mar.wind * 0.025;
-  for (let i = migas.length - 1; i >= 0; i--) {
-    const g = migas[i], p = g.m.position, h = alturaOlas(p.x, p.z, 2) + rizo(p.x, p.z) * 0.6;
-    if (!g.mojada) {
+function updateCrumbs(dt) {
+  const wx = Math.sin(sea.windDir * DEG) * sea.wind * 0.025, wz = -Math.cos(sea.windDir * DEG) * sea.wind * 0.025;
+  for (let i = crumbs.length - 1; i >= 0; i--) {
+    const g = crumbs[i], p = g.m.position, h = waveHeight(p.x, p.z, 2) + ripple(p.x, p.z) * 0.6;
+    if (!g.soaked) {
       g.vy -= G * dt; p.y += g.vy * dt;
-      if (p.y <= h) { g.mojada = true; perturbar(p.x, p.z, 0.45, -0.09); gota(p.x, h, p.z, 0, 1.6, 0, 0.5, 0.09); }
+      if (p.y <= h) { g.soaked = true; disturb(p.x, p.z, 0.45, -0.09); drop(p.x, h, p.z, 0, 1.6, 0, 0.5, 0.09); }
     } else {
       p.y = h + 0.05; p.x += wx * dt; p.z += wz * dt; g.m.rotation.y += dt * 0.4;
     }
-    const pico = SP.p.set(0, 0.6, 1.25).applyQuaternion(cuerpo.q).multiplyScalar(1.15).add(cuerpo.p);
-    if (!cuerpo.agarrado && g.mojada && (Math.hypot(p.x - pico.x, p.z - pico.z) < 0.75 || p.distanceTo(cuerpo.p) < 1.45)) {
-      scene.remove(g.m); migas.splice(i, 1);
-      comidas++; picoAbierto = 0.35; cuerpo.vAplaste += 1.3;
-      decir(elegir(['¡Ñam!', '¡Qué rico!', '¡Ñam, ñam!']), 0.9);
-      sonidoCuac(1.35, 0.09);
+    const beak = SP.p.set(0, 0.6, 1.25).applyQuaternion(duckBody.q).multiplyScalar(1.15).add(duckBody.p);
+    if (!duckBody.grabbed && g.soaked && (Math.hypot(p.x - beak.x, p.z - beak.z) < 0.75 || p.distanceTo(duckBody.p) < 1.45)) {
+      scene.remove(g.m); crumbs.splice(i, 1);
+      eaten++; beakOpen = 0.35; duckBody.vSquash += 1.3;
+      say(pick(['Yum!', 'Delicious!', 'Nom, nom!']), 0.9);
+      quackSound(1.35, 0.09);
     }
   }
 }
 
-/* ═════════════ 10. Sonido sintetizado ═════════════ */
-let audio = null, maestro, gMar, gViento, fMar, fViento, bufRuido, conSonido = true;
-function iniciarAudio() {
+/* ═════════════ 10. Synthesized sound ═════════════ */
+let audio = null, master, gSea, gWind, fSea, fWind, noiseBuf, soundOn = true;
+function startAudio() {
   if (audio) { if (audio.state === 'suspended') audio.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   audio = new AC();
-  maestro = audio.createGain(); maestro.gain.value = conSonido ? 0.8 : 0; maestro.connect(audio.destination);
-  bufRuido = audio.createBuffer(1, audio.sampleRate * 3, audio.sampleRate);
-  const d = bufRuido.getChannelData(0);
+  master = audio.createGain(); master.gain.value = soundOn ? 0.8 : 0; master.connect(audio.destination);
+  noiseBuf = audio.createBuffer(1, audio.sampleRate * 3, audio.sampleRate);
+  const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  const capa = (tipo, frec, q) => {
-    const src = audio.createBufferSource(); src.buffer = bufRuido; src.loop = true;
-    const f = audio.createBiquadFilter(); f.type = tipo; f.frequency.value = frec; f.Q.value = q;
+  const layer = (kind, freq, q) => {
+    const src = audio.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = audio.createBiquadFilter(); f.type = kind; f.frequency.value = freq; f.Q.value = q;
     const g = audio.createGain(); g.gain.value = 0;
-    src.connect(f).connect(g).connect(maestro); src.start(0, Math.random() * 2);
+    src.connect(f).connect(g).connect(master); src.start(0, Math.random() * 2);
     return [f, g];
   };
-  [fMar, gMar] = capa('lowpass', 500, 0.3);
-  [fViento, gViento] = capa('bandpass', 700, 1.4);
+  [fSea, gSea] = layer('lowpass', 500, 0.3);
+  [fWind, gWind] = layer('bandpass', 700, 1.4);
 }
-function rafagaRuido(tipo, frec, vol, dur, retraso = 0) {
-  if (!audio || !conSonido) return;
-  const t = audio.currentTime + retraso;
-  const src = audio.createBufferSource(); src.buffer = bufRuido; src.loop = true;
-  const f = audio.createBiquadFilter(); f.type = tipo; f.frequency.value = frec;
+function noiseBurst(kind, freq, vol, dur, delay = 0) {
+  if (!audio || !soundOn) return;
+  const t = audio.currentTime + delay;
+  const src = audio.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  const f = audio.createBiquadFilter(); f.type = kind; f.frequency.value = freq;
   const g = audio.createGain();
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.05, dur * 0.2));
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(f).connect(g).connect(maestro);
+  src.connect(f).connect(g).connect(master);
   src.start(t, Math.random() * 2); src.stop(t + dur + 0.05);
 }
-const sonidoChof = f => rafagaRuido('bandpass', 1500 - Math.min(f, 1) * 600, 0.08 + 0.22 * Math.min(f, 1), 0.3 + 0.35 * f);
-function sonidoCuac(tono = 1, vol = 0.22) {
-  if (!audio || !conSonido) return;
+const splashSound = f => noiseBurst('bandpass', 1500 - Math.min(f, 1) * 600, 0.08 + 0.22 * Math.min(f, 1), 0.3 + 0.35 * f);
+function quackSound(tone = 1, vol = 0.22) {
+  if (!audio || !soundOn) return;
   const t = audio.currentTime;
   const o = audio.createOscillator(), f = audio.createBiquadFilter(), g = audio.createGain();
   o.type = 'sawtooth';
-  o.frequency.setValueAtTime(430 * tono, t);
-  o.frequency.linearRampToValueAtTime(520 * tono, t + 0.04);
-  o.frequency.exponentialRampToValueAtTime(250 * tono, t + 0.22);
+  o.frequency.setValueAtTime(430 * tone, t);
+  o.frequency.linearRampToValueAtTime(520 * tone, t + 0.04);
+  o.frequency.exponentialRampToValueAtTime(250 * tone, t + 0.22);
   f.type = 'bandpass'; f.Q.value = 3.5;
-  f.frequency.setValueAtTime(900 * tono, t);
-  f.frequency.linearRampToValueAtTime(1600 * tono, t + 0.07);
-  f.frequency.exponentialRampToValueAtTime(800 * tono, t + 0.22);
+  f.frequency.setValueAtTime(900 * tone, t);
+  f.frequency.linearRampToValueAtTime(1600 * tone, t + 0.07);
+  f.frequency.exponentialRampToValueAtTime(800 * tone, t + 0.22);
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol * 2, t + 0.02);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
-  o.connect(f).connect(g).connect(maestro);
+  o.connect(f).connect(g).connect(master);
   o.start(t); o.stop(t + 0.26);
 }
 
-/* ═════════════ 11. Personalidad ═════════════ */
-const elegir = l => l[Math.floor(Math.random() * l.length)];
-const bocadillo = $('bocadillo');
-let hablaHasta = 0, reloj = 0, picoAbierto = 0;
-function decir(texto, dur = 1.5) { bocadillo.textContent = texto; hablaHasta = reloj + dur; }
-function cuac() {
-  decir(elegir(['¡Cuac!', '¡Cuac, cuac!', '¿Cuac?']), 1.1);
-  sonidoCuac(0.93 + Math.random() * 0.16);
-  picoAbierto = 0.3; cuerpo.vAplaste += 1.6; despertar();
+/* ═════════════ 11. Personality ═════════════ */
+const pick = l => l[Math.floor(Math.random() * l.length)];
+const bubble = $('bubble');
+let talkUntil = 0, clock = 0, beakOpen = 0;
+function say(txt, dur = 1.5) { bubble.textContent = txt; talkUntil = clock + dur; }
+function quack() {
+  say(pick(['Quack!', 'Quack, quack!', 'Quack?']), 1.1);
+  quackSound(0.93 + Math.random() * 0.16);
+  beakOpen = 0.3; duckBody.vSquash += 1.6; wake();
 }
-function saltar() {
-  if (cuerpo.mojado > 0.03) {
-    cuerpo.v.y += 4.6;
-    cuerpo.w.x += (Math.random() - 0.5) * 1.2; cuerpo.w.y += (Math.random() - 0.5) * 3;
-    salpicar(cuerpo.p.x, cuerpo.p.y - 0.4, cuerpo.p.z, 0.45);
+function jump() {
+  if (duckBody.wet > 0.03) {
+    duckBody.v.y += 4.6;
+    duckBody.w.x += (Math.random() - 0.5) * 1.2; duckBody.w.y += (Math.random() - 0.5) * 3;
+    splash(duckBody.p.x, duckBody.p.y - 0.4, duckBody.p.z, 0.45);
   }
-  cuac();
+  quack();
 }
-function rescatar() {
-  cuerpo.p.set(0, alturaOlas(0, 0) + 3.2, 0); cuerpo.v.set(0, 0, 0); cuerpo.w.set(0, 0, 0);
-  cuerpo.q.setFromAxisAngle(V3(0, 1, 0), Math.atan2(camera.position.x, camera.position.z) + 0.55);
-  cuerpo.mojado = 0;
-  decir('¡Gracias!', 1.3); despertar();
-}
-
-const animo = { excitado: 0, ultimaActividad: 0, dormido: false, susto: 0, mirada: V3(), miradaHasta: 0,
-                yaw: 0, pitch: 0, parpadeo: 2, frase: 6, sobre: false, reposoRaton: 0 };
-function despertar() {
-  if (animo.dormido) { decir('¿Eh? ¡Estaba despierto!', 1.8); animo.dormido = false; }
-  animo.ultimaActividad = reloj;
+function rescue() {
+  duckBody.p.set(0, waveHeight(0, 0) + 3.2, 0); duckBody.v.set(0, 0, 0); duckBody.w.set(0, 0, 0);
+  duckBody.q.setFromAxisAngle(V3(0, 1, 0), Math.atan2(camera.position.x, camera.position.z) + 0.55);
+  duckBody.wet = 0;
+  say('Thank you!', 1.3); wake();
 }
 
-const _pantalla = V3(), _mira = V3(), _local = V3();
-function personalidad(dt) {
-  const c = cuerpo;
-  // Sueño en la calma chicha
-  if (!animo.dormido && mar.wind < 4 && mar.swell < 0.5 && reloj - animo.ultimaActividad > 22 && !migas.length) animo.dormido = true;
-  if (animo.dormido && (mar.wind >= 4 || migas.length)) animo.dormido = false;
-  if (animo.dormido && reloj > hablaHasta + 1.2) decir('Zzz…', 1.6);
+const mood = { excited: 0, lastActivity: 0, asleep: false, scare: 0, gaze: V3(), gazeUntil: 0,
+                yaw: 0, pitch: 0, blink: 2, nextLine: 6, over: false, mouseRest: 0 };
+function wake() {
+  if (mood.asleep) { say('Huh? I was awake!', 1.8); mood.asleep = false; }
+  mood.lastActivity = clock;
+}
 
-  // Cercanía del cursor en pantalla
-  _pantalla.copy(c.p).project(camera);
-  const sx = (_pantalla.x + 1) / 2 * innerWidth, sy = (1 - _pantalla.y) / 2 * innerHeight;
-  const cerca = puntero.activo ? 1 - smooth(60, 210, Math.hypot(puntero.x - sx, puntero.y - sy)) : 0;
-  animo.excitado += ((c.agarrado ? 1 : cerca) - animo.excitado) * (1 - Math.exp(-dt * 6));
-  if (cerca > 0.25) despertar();
-  if (cerca > 0.3 && puntero.velocidad > 1900 && reloj > animo.susto && !c.agarrado && c.mojado > 0.05) {
-    animo.susto = reloj + 4; c.v.y += 2.6; c.vAplaste -= 2;
-    decir('¡Uy, qué susto!', 1.2); sonidoCuac(1.5, 0.15); picoAbierto = 0.4;
+const _screen = V3(), _look = V3(), _local = V3();
+function personality(dt) {
+  const c = duckBody;
+  // Dozing off in a dead calm
+  if (!mood.asleep && sea.wind < 4 && sea.swell < 0.5 && clock - mood.lastActivity > 22 && !crumbs.length) mood.asleep = true;
+  if (mood.asleep && (sea.wind >= 4 || crumbs.length)) mood.asleep = false;
+  if (mood.asleep && clock > talkUntil + 1.2) say('Zzz…', 1.6);
+
+  // On-screen closeness of the cursor
+  _screen.copy(c.p).project(camera);
+  const sx = (_screen.x + 1) / 2 * innerWidth, sy = (1 - _screen.y) / 2 * innerHeight;
+  const closeness = pointer.active ? 1 - smooth(60, 210, Math.hypot(pointer.x - sx, pointer.y - sy)) : 0;
+  mood.excited += ((c.grabbed ? 1 : closeness) - mood.excited) * (1 - Math.exp(-dt * 6));
+  if (closeness > 0.25) wake();
+  if (closeness > 0.3 && pointer.speed > 1900 && clock > mood.scare && !c.grabbed && c.wet > 0.05) {
+    mood.scare = clock + 4; c.v.y += 2.6; c.vSquash -= 2;
+    say('Yikes, you scared me!', 1.2); quackSound(1.5, 0.15); beakOpen = 0.4;
   }
 
-  // Hacia dónde mira: cursor > pan > paseo de la vista
-  let hayMira = false;
-  if (puntero.activo && reloj - puntero.ultimo < 4) {
-    raycaster.setFromCamera(puntero.ndc, camera);
-    raycaster.ray.at(camera.position.distanceTo(c.p) * 0.72, _mira);
-    hayMira = true;
+  // Where it looks: cursor > bread > wandering gaze
+  let hasLook = false;
+  if (pointer.active && clock - pointer.last < 4) {
+    raycaster.setFromCamera(pointer.ndc, camera);
+    raycaster.ray.at(camera.position.distanceTo(c.p) * 0.72, _look);
+    hasLook = true;
   }
-  let miga = null, mejor = Infinity;
-  for (const g of migas) { const d = g.m.position.distanceToSquared(c.p); if (d < mejor) { mejor = d; miga = g; } }
-  if (miga && animo.excitado < 0.6) { _mira.copy(miga.m.position); hayMira = true; }
-  if (!hayMira) {
-    if (reloj > animo.miradaHasta) {
-      animo.miradaHasta = reloj + 1.5 + Math.random() * 3;
-      if (Math.random() < 0.4) animo.mirada.copy(camera.position);
-      else animo.mirada.set(c.p.x + (Math.random() - 0.5) * 20, c.p.y + Math.random() * 3, c.p.z + (Math.random() - 0.5) * 20);
+  let crumb = null, best = Infinity;
+  for (const g of crumbs) { const d = g.m.position.distanceToSquared(c.p); if (d < best) { best = d; crumb = g; } }
+  if (crumb && mood.excited < 0.6) { _look.copy(crumb.m.position); hasLook = true; }
+  if (!hasLook) {
+    if (clock > mood.gazeUntil) {
+      mood.gazeUntil = clock + 1.5 + Math.random() * 3;
+      if (Math.random() < 0.4) mood.gaze.copy(camera.position);
+      else mood.gaze.set(c.p.x + (Math.random() - 0.5) * 20, c.p.y + Math.random() * 3, c.p.z + (Math.random() - 0.5) * 20);
     }
-    _mira.copy(animo.mirada);
+    _look.copy(mood.gaze);
   }
-  pato.updateMatrixWorld();
-  modelo.worldToLocal(_local.copy(_mira)).sub(cabeza.position);
+  duck.updateMatrixWorld();
+  model.worldToLocal(_local.copy(_look)).sub(head.position);
   _local.y -= 0.4;
   let yaw = clamp(Math.atan2(_local.x, _local.z), -1.5, 1.5);
   let pitch = clamp(Math.atan2(_local.y, Math.hypot(_local.x, _local.z)), -0.5, 0.65);
-  if (animo.dormido) { yaw = 0.25; pitch = -0.32; }
-  const k = 1 - Math.exp(-dt * (animo.dormido ? 2 : 7));
-  animo.yaw += (yaw - animo.yaw) * k; animo.pitch += (pitch - animo.pitch) * k;
-  cabeza.rotation.set(-animo.pitch, animo.yaw, Math.sin(reloj * 2.3) * 0.04 + (cerca > 0.4 ? 0.14 * Math.sin(reloj * 4) : 0));
+  if (mood.asleep) { yaw = 0.25; pitch = -0.32; }
+  const k = 1 - Math.exp(-dt * (mood.asleep ? 2 : 7));
+  mood.yaw += (yaw - mood.yaw) * k; mood.pitch += (pitch - mood.pitch) * k;
+  head.rotation.set(-mood.pitch, mood.yaw, Math.sin(clock * 2.3) * 0.04 + (closeness > 0.4 ? 0.14 * Math.sin(clock * 4) : 0));
 
-  // Ojos: parpadeo y pupilas
-  animo.parpadeo -= dt;
-  if (animo.parpadeo < -0.14) animo.parpadeo = 1.5 + Math.random() * 4;
-  const abierto = animo.dormido ? 0.1 : animo.parpadeo < 0 ? 0.12 : 1 + animo.excitado * 0.18;
-  for (const o of ojos) {
-    o.ojo.scale.y += (abierto - o.ojo.scale.y) * (1 - Math.exp(-dt * 30));
-    o.pupila.position.set(clamp((yaw - animo.yaw) * 0.08 + animo.yaw * 0.014, -0.035, 0.035), clamp((pitch - animo.pitch) * 0.08, -0.03, 0.03), 0);
+  // Eyes: blinking and pupils
+  mood.blink -= dt;
+  if (mood.blink < -0.14) mood.blink = 1.5 + Math.random() * 4;
+  const openAmt = mood.asleep ? 0.1 : mood.blink < 0 ? 0.12 : 1 + mood.excited * 0.18;
+  for (const o of eyes) {
+    o.eye.scale.y += (openAmt - o.eye.scale.y) * (1 - Math.exp(-dt * 30));
+    o.pupil.position.set(clamp((yaw - mood.yaw) * 0.08 + mood.yaw * 0.014, -0.035, 0.035), clamp((pitch - mood.pitch) * 0.08, -0.03, 0.03), 0);
   }
 
-  // Pico, alas y aplastamiento elástico
-  picoAbierto = Math.max(0, picoAbierto - dt);
-  const apertura = c.agarrado ? 0.3 : picoAbierto > 0 ? 0.55 * Math.abs(Math.sin(picoAbierto * 21)) : 0;
-  mandibula.rotation.x += (apertura - mandibula.rotation.x) * (1 - Math.exp(-dt * 25));
-  const aleteo = (c.agarrado || (c.mojado < 0.02) || c.v.y > 2) ? 1 : animo.excitado * 0.35 + nadar.length() * 0.1;
-  for (const a of alas) a.pivote.rotation.z = a.lado * aleteo * (0.45 + 0.45 * Math.sin(reloj * 19));
-  c.vAplaste += (-c.aplaste * 190 - c.vAplaste * 9) * dt;
-  c.aplaste = clamp(c.aplaste + c.vAplaste * dt, -0.22, 0.22);
-  modelo.scale.set(1 + c.aplaste * 0.5, 1 - c.aplaste, 1 + c.aplaste * 0.5);
-  modelo.position.y = -c.aplaste * 0.35;
+  // Beak, wings and elastic squash
+  beakOpen = Math.max(0, beakOpen - dt);
+  const opening = c.grabbed ? 0.3 : beakOpen > 0 ? 0.55 * Math.abs(Math.sin(beakOpen * 21)) : 0;
+  jaw.rotation.x += (opening - jaw.rotation.x) * (1 - Math.exp(-dt * 25));
+  const flap = (c.grabbed || (c.wet < 0.02) || c.v.y > 2) ? 1 : mood.excited * 0.35 + swim.length() * 0.1;
+  for (const a of wings) a.pivot.rotation.z = a.side * flap * (0.45 + 0.45 * Math.sin(clock * 19));
+  c.vSquash += (-c.squash * 190 - c.vSquash * 9) * dt;
+  c.squash = clamp(c.squash + c.vSquash * dt, -0.22, 0.22);
+  model.scale.set(1 + c.squash * 0.5, 1 - c.squash, 1 + c.squash * 0.5);
+  model.position.y = -c.squash * 0.35;
 
-  // Voluntad propia: ir a por pan o acercarse al cursor posado en el agua
-  nadar.set(0, 0, 0);
-  fuerzaRumbo = 0.12; rumboDeseado = Math.PI - mar.windDir * DEG;   // popa al viento
-  if (miga) {
-    const dx = miga.m.position.x - c.p.x, dz = miga.m.position.z - c.p.z, d = Math.hypot(dx, dz) || 1;
-    rumboDeseado = Math.atan2(dx, dz); fuerzaRumbo = 3;
-    nadar.set(dx / d, 0, dz / d).multiplyScalar(2.3 + mar.wind * 0.06);
-  } else if (puntero.enAgua && reloj - puntero.ultimo > 1.1 && reloj - puntero.ultimo < 12) {
-    const dx = puntero.agua.x - c.p.x, dz = puntero.agua.z - c.p.z, d = Math.hypot(dx, dz);
+  // A will of its own: go for bread or approach the cursor resting on the water
+  swim.set(0, 0, 0);
+  headingGain = 0.12; wantedHeading = Math.PI - sea.windDir * DEG;   // stern to the wind
+  if (crumb) {
+    const dx = crumb.m.position.x - c.p.x, dz = crumb.m.position.z - c.p.z, d = Math.hypot(dx, dz) || 1;
+    wantedHeading = Math.atan2(dx, dz); headingGain = 3;
+    swim.set(dx / d, 0, dz / d).multiplyScalar(2.3 + sea.wind * 0.06);
+  } else if (pointer.onWater && clock - pointer.last > 1.1 && clock - pointer.last < 12) {
+    const dx = pointer.water.x - c.p.x, dz = pointer.water.z - c.p.z, d = Math.hypot(dx, dz);
     if (d > 2.2 && d < 25) {
-      rumboDeseado = Math.atan2(dx, dz); fuerzaRumbo = 1.8;
-      nadar.set(dx / d, 0, dz / d).multiplyScalar(1.1);
-      if (reloj > animo.frase) { decir('¿Qué hay ahí?', 1.5); animo.frase = reloj + 12; }
+      wantedHeading = Math.atan2(dx, dz); headingGain = 1.8;
+      swim.set(dx / d, 0, dz / d).multiplyScalar(1.1);
+      if (clock > mood.nextLine) { say('What\'s over there?', 1.5); mood.nextLine = clock + 12; }
     }
-  } else if (!animo.dormido) {
-    // Parado, tiende a enseñar el perfil bueno a la cámara
-    rumboDeseado = Math.atan2(camera.position.x - c.p.x, camera.position.z - c.p.z) + 0.65; fuerzaRumbo = 0.35;
+  } else if (!mood.asleep) {
+    // When idle, it tends to show the camera its good side
+    wantedHeading = Math.atan2(camera.position.x - c.p.x, camera.position.z - c.p.z) + 0.65; headingGain = 0.35;
   }
 
-  // Comentarios según las circunstancias
-  if (reloj > animo.frase && !animo.dormido) {
-    animo.frase = reloj + 7 + Math.random() * 8;
-    if (c.agarrado) decir(elegir(['¡Estoy volando!', '¡Bájame, bájame!', '¡Yupiii!']), 1.6);
-    else if (mar.wind > 17) decir(elegir(['¡Menudo temporal!', '¡Me mareo!', '¿Quién ha pedido olas?']), 1.8);
-    else if (mar.wind > 10) decir(elegir(['¡Surf!', '¡Qué marejada!']), 1.4);
-    else if (Math.random() < 0.4) decir(elegir(['Qué a gustito…', 'Cuac ♪', '¿Tienes pan?']), 1.6);
+  // Remarks depending on the circumstances
+  if (clock > mood.nextLine && !mood.asleep) {
+    mood.nextLine = clock + 7 + Math.random() * 8;
+    if (c.grabbed) say(pick(['I\'m flying!', 'Put me down, put me down!', 'Wheee!']), 1.6);
+    else if (sea.wind > 17) say(pick(['What a storm!', 'I\'m getting seasick!', 'Who ordered waves?']), 1.8);
+    else if (sea.wind > 10) say(pick(['Surf\'s up!', 'Rough sea!']), 1.4);
+    else if (Math.random() < 0.4) say(pick(['So cozy…', 'Quack ♪', 'Got any bread?']), 1.6);
   }
 
-  // Colocar el bocadillo sobre la cabeza
-  _pantalla.set(0, CY + 1.0, 0); cabeza.localToWorld(_pantalla); _pantalla.project(camera);
-  const visible = reloj < hablaHasta && _pantalla.z < 1;
-  bocadillo.style.opacity = visible ? 1 : 0;
+  // Place the speech bubble above the head
+  _screen.set(0, CY + 1.0, 0); head.localToWorld(_screen); _screen.project(camera);
+  const visible = clock < talkUntil && _screen.z < 1;
+  bubble.style.opacity = visible ? 1 : 0;
   if (visible) {
-    const bx = clamp((_pantalla.x + 1) / 2 * innerWidth, 70, innerWidth - 70), by = clamp((1 - _pantalla.y) / 2 * innerHeight, 40, innerHeight - 40);
-    bocadillo.style.transform = `translate(${bx}px, ${by}px) translate(-50%, -100%)`;
+    const bx = clamp((_screen.x + 1) / 2 * innerWidth, 70, innerWidth - 70), by = clamp((1 - _screen.y) / 2 * innerHeight, 40, innerHeight - 40);
+    bubble.style.transform = `translate(${bx}px, ${by}px) translate(-50%, -100%)`;
   }
 }
 
-/* ═════════════ 12. Entrada: cursor, dedo, arrastre y cámara ═════════════ */
+/* ═════════════ 12. Input: cursor, finger, drag and camera ═════════════ */
 const raycaster = new THREE.Raycaster();
-const puntero = { x: 0, y: 0, ndc: new THREE.Vector2(), activo: false, ultimo: -99, velocidad: 0, enAgua: false, agua: V3(), t: 0 };
-const dedos = new Map();
-let arrastre = null, gestoMultiple = false, controls;
+const pointer = { x: 0, y: 0, ndc: new THREE.Vector2(), active: false, last: -99, speed: 0, onWater: false, water: V3(), t: 0 };
+const fingers = new Map();
+let drag = null, multiTouch = false, controls;
 
-function ponerPuntero(e) {
-  const ahora = performance.now();
-  const v = Math.hypot(e.clientX - puntero.x, e.clientY - puntero.y) / Math.max((ahora - puntero.t) / 1000, 0.008);
-  puntero.velocidad = ahora - puntero.t < 120 ? lerp(puntero.velocidad, v, 0.45) : 0;
-  puntero.t = ahora; puntero.x = e.clientX; puntero.y = e.clientY;
-  puntero.ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
-  puntero.activo = true; puntero.ultimo = reloj;
+function setPointer(e) {
+  const nowMs = performance.now();
+  const v = Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) / Math.max((nowMs - pointer.t) / 1000, 0.008);
+  pointer.speed = nowMs - pointer.t < 120 ? lerp(pointer.speed, v, 0.45) : 0;
+  pointer.t = nowMs; pointer.x = e.clientX; pointer.y = e.clientY;
+  pointer.ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
+  pointer.active = true; pointer.last = clock;
 }
-function sobrePato(dedo) {
-  raycaster.setFromCamera(puntero.ndc, camera);
-  if (raycaster.intersectObject(pato, true).length) return true;
-  // Margen extra para que el dedo acierte
-  return dedo && raycaster.ray.distanceToPoint(cuerpo.p) < 1.6;
+function overDuck(finger) {
+  raycaster.setFromCamera(pointer.ndc, camera);
+  if (raycaster.intersectObject(duck, true).length) return true;
+  // Extra margin so a finger can hit it
+  return finger && raycaster.ray.distanceToPoint(duckBody.p) < 1.6;
 }
-// Corte del rayo del cursor con la superficie ondulada
-function rayoAgua(out) {
-  raycaster.setFromCamera(puntero.ndc, camera);
+// Intersection of the cursor ray with the wavy surface
+function rayWater(out) {
+  raycaster.setFromCamera(pointer.ndc, camera);
   const { origin: o, direction: d } = raycaster.ray;
   if (d.y > -0.015) return false;
   let t = -o.y / d.y;
   for (let i = 0; i < 6; i++) {
-    const h = alturaOlas(o.x + d.x * t, o.z + d.z * t, 2);
+    const h = waveHeight(o.x + d.x * t, o.z + d.z * t, 2);
     t = lerp(t, (h - o.y) / d.y, 0.65);
   }
   if (!(t > 0 && t < 90)) return false;
@@ -1246,73 +1246,73 @@ function rayoAgua(out) {
   return true;
 }
 
-lienzo.addEventListener('pointerdown', e => {
-  iniciarAudio(); ponerPuntero(e); despertar();
-  dedos.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), lejos: 0 });
-  if (dedos.size > 1) { gestoMultiple = true; return; }
-  gestoMultiple = false;
-  $('pista').style.opacity = 0;
-  if (e.button === 0 && sobrePato(e.pointerType !== 'mouse')) {
+canvasEl.addEventListener('pointerdown', e => {
+  startAudio(); setPointer(e); wake();
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), travel: 0 });
+  if (fingers.size > 1) { multiTouch = true; return; }
+  multiTouch = false;
+  $('hint').style.opacity = 0;
+  if (e.button === 0 && overDuck(e.pointerType !== 'mouse')) {
     controls.enabled = false;
-    const ancla = cuerpo.ancla.clone().applyQuaternion(cuerpo.q).add(cuerpo.p);
-    const altura = alturaOlas(cuerpo.p.x, cuerpo.p.z) + 2.0;
-    const plano = new THREE.Plane(V3(0, 1, 0), -altura), corte = V3();
-    const ok = raycaster.ray.intersectPlane(plano, corte);
-    arrastre = { id: e.pointerId, inicio: performance.now(), movido: false,
-      off: ok ? ancla.clone().sub(corte).setY(0).clampLength(0, 2.5) : V3(),
-      vista: camera.getWorldDirection(V3()).negate() };
-    try { lienzo.setPointerCapture(e.pointerId); } catch (_) {}
-    lienzo.style.cursor = 'grabbing';
+    const anchor = duckBody.anchor.clone().applyQuaternion(duckBody.q).add(duckBody.p);
+    const planeY = waveHeight(duckBody.p.x, duckBody.p.z) + 2.0;
+    const plane = new THREE.Plane(V3(0, 1, 0), -planeY), cut = V3();
+    const ok = raycaster.ray.intersectPlane(plane, cut);
+    drag = { id: e.pointerId, started: performance.now(), moved: false,
+      off: ok ? anchor.clone().sub(cut).setY(0).clampLength(0, 2.5) : V3(),
+      viewDir: camera.getWorldDirection(V3()).negate() };
+    try { canvasEl.setPointerCapture(e.pointerId); } catch (_) {}
+    canvasEl.style.cursor = 'grabbing';
   }
 }, { capture: true });
 
 addEventListener('pointermove', e => {
-  if (e.target !== lienzo && !dedos.has(e.pointerId)) { puntero.enAgua = false; return; }
-  if (arrastre && e.pointerId !== arrastre.id) return;
-  ponerPuntero(e);
-  const dedo = dedos.get(e.pointerId);
-  if (dedo) dedo.lejos = Math.max(dedo.lejos, Math.hypot(e.clientX - dedo.x, e.clientY - dedo.y));
-  if (arrastre) {
-    if (dedo && dedo.lejos > 7 && !arrastre.movido) {
-      arrastre.movido = true; cuerpo.agarrado = true;
-      decir(elegir(['¡Eh!', '¡Arriba!', '¡Yupiii!']), 1); sonidoCuac(1.2, 0.14);
+  if (e.target !== canvasEl && !fingers.has(e.pointerId)) { pointer.onWater = false; return; }
+  if (drag && e.pointerId !== drag.id) return;
+  setPointer(e);
+  const finger = fingers.get(e.pointerId);
+  if (finger) finger.travel = Math.max(finger.travel, Math.hypot(e.clientX - finger.x, e.clientY - finger.y));
+  if (drag) {
+    if (finger && finger.travel > 7 && !drag.moved) {
+      drag.moved = true; duckBody.grabbed = true;
+      say(pick(['Hey!', 'Up we go!', 'Wheee!']), 1); quackSound(1.2, 0.14);
     }
     return;
   }
   if (e.pointerType === 'mouse' && e.buttons === 0) {
-    const antes = puntero.agua.clone(), estaba = puntero.enAgua;
-    puntero.enAgua = rayoAgua(puntero.agua);
-    if (puntero.enAgua && estaba) {     // dibujar ondas con el cursor
-      const d = puntero.agua.distanceTo(antes);
-      if (d > 0.04 && d < 4) perturbar(puntero.agua.x, puntero.agua.z, 0.65, -Math.min(0.06, d * 0.07));
+    const before = pointer.water.clone(), wasOn = pointer.onWater;
+    pointer.onWater = rayWater(pointer.water);
+    if (pointer.onWater && wasOn) {     // draw ripples with the cursor
+      const d = pointer.water.distanceTo(before);
+      if (d > 0.04 && d < 4) disturb(pointer.water.x, pointer.water.z, 0.65, -Math.min(0.06, d * 0.07));
     }
-    lienzo.style.cursor = sobrePato(false) ? 'grab' : '';
+    canvasEl.style.cursor = overDuck(false) ? 'grab' : '';
   }
 });
 
-function soltar(e) {
-  const dedo = dedos.get(e.pointerId);
-  if (!dedo) return;
-  dedos.delete(e.pointerId);
-  const toque = dedo.lejos < 9 && performance.now() - dedo.t < 450 && !gestoMultiple && e.type === 'pointerup';
-  if (arrastre && arrastre.id === e.pointerId) {
-    const movido = arrastre.movido;
-    arrastre = null; cuerpo.agarrado = false; controls.enabled = true; lienzo.style.cursor = '';
-    if (!movido && e.type === 'pointerup') saltar();
-    else cuerpo.v.clampLength(0, 11);
-  } else if (toque && e.button === 0) {
-    ponerPuntero(e);
+function release(e) {
+  const finger = fingers.get(e.pointerId);
+  if (!finger) return;
+  fingers.delete(e.pointerId);
+  const tap = finger.travel < 9 && performance.now() - finger.t < 450 && !multiTouch && e.type === 'pointerup';
+  if (drag && drag.id === e.pointerId) {
+    const moved = drag.moved;
+    drag = null; duckBody.grabbed = false; controls.enabled = true; canvasEl.style.cursor = '';
+    if (!moved && e.type === 'pointerup') jump();
+    else duckBody.v.clampLength(0, 11);
+  } else if (tap && e.button === 0) {
+    setPointer(e);
     const p = V3();
-    if (rayoAgua(p)) { salpicar(p.x, p.y, p.z, 0.55); puntero.agua.copy(p); puntero.enAgua = true; }
+    if (rayWater(p)) { splash(p.x, p.y, p.z, 0.55); pointer.water.copy(p); pointer.onWater = true; }
   }
-  if (e.pointerType !== 'mouse') { if (!toque) puntero.enAgua = false; setTimeout(() => { if (!dedos.size) puntero.activo = false; }, 1500); }
+  if (e.pointerType !== 'mouse') { if (!tap) pointer.onWater = false; setTimeout(() => { if (!fingers.size) pointer.active = false; }, 1500); }
 }
-addEventListener('pointerup', soltar);
-addEventListener('pointercancel', soltar);
-document.documentElement.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { puntero.activo = false; puntero.enAgua = false; } });
-lienzo.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('pointerup', release);
+addEventListener('pointercancel', release);
+document.documentElement.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { pointer.active = false; pointer.onWater = false; } });
+canvasEl.addEventListener('contextmenu', e => e.preventDefault());
 
-controls = new OrbitControls(camera, lienzo);
+controls = new OrbitControls(camera, canvasEl);
 controls.target.set(0, 0.7, 0);
 controls.enableDamping = true;
 controls.dampingFactor = 0.07;
@@ -1323,34 +1323,34 @@ controls.maxPolarAngle = 1.52;
 controls.minPolarAngle = 0.12;
 controls.rotateSpeed = 0.7;
 
-function actualizarArrastre() {
-  if (!arrastre || !cuerpo.agarrado) return;
-  raycaster.setFromCamera(puntero.ndc, camera);
-  const altura = alturaOlas(cuerpo.p.x, cuerpo.p.z) + 2.0;
-  const punto = SP.F, rayoR = raycaster.ray;
+function updateDrag() {
+  if (!drag || !duckBody.grabbed) return;
+  raycaster.setFromCamera(pointer.ndc, camera);
+  const planeY = waveHeight(duckBody.p.x, duckBody.p.z) + 2.0;
+  const point = SP.F, pickRay = raycaster.ray;
   let ok = false;
-  if (rayoR.direction.y < -0.09 && rayoR.origin.y > altura) {
-    const t = (altura - rayoR.origin.y) / rayoR.direction.y;
-    if (t < 70) { rayoR.at(t, punto); punto.add(arrastre.off); ok = true; }
+  if (pickRay.direction.y < -0.09 && pickRay.origin.y > planeY) {
+    const t = (planeY - pickRay.origin.y) / pickRay.direction.y;
+    if (t < 70) { pickRay.at(t, point); point.add(drag.off); ok = true; }
   }
-  if (!ok) {   // cámara rasante o cursor en el cielo: plano frente a la cámara
-    const plano = new THREE.Plane().setFromNormalAndCoplanarPoint(arrastre.vista, cuerpo.p);
-    if (!rayoR.intersectPlane(plano, punto)) return;
-    punto.y = clamp(punto.y, altura - 1, altura + 5);
+  if (!ok) {   // grazing camera or cursor in the sky: plane facing the camera
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(drag.viewDir, duckBody.p);
+    if (!pickRay.intersectPlane(plane, point)) return;
+    point.y = clamp(point.y, planeY - 1, planeY + 5);
   }
-  const r = Math.hypot(punto.x, punto.z);
-  if (r > RADIO_JUEGO) { punto.x *= RADIO_JUEGO / r; punto.z *= RADIO_JUEGO / r; }
-  cuerpo.destino.copy(punto);
+  const r = Math.hypot(point.x, point.z);
+  if (r > PLAY_RADIUS) { point.x *= PLAY_RADIUS / r; point.z *= PLAY_RADIUS / r; }
+  duckBody.dest.copy(point);
 }
 
-/* ═════════════ 13. Interfaz ═════════════ */
-const CARDINALES = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
-const cardinal = g => CARDINALES[Math.round(g / 45) % 8];
+/* ═════════════ 13. Interface ═════════════ */
+const CARDINALS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const cardinal = g => CARDINALS[Math.round(g / 45) % 8];
 function beaufort(v) {
   const n = [0.5, 1.6, 3.4, 5.5, 8, 10.8, 13.9, 17.2, 20.8, 24.5].findIndex(l => v < l);
-  return ['Calma', 'Ventolina', 'Flojito', 'Flojo', 'Bonancible', 'Fresquito', 'Fresco', 'Frescachón', 'Temporal', 'Temporal fuerte', 'Temporal duro'][n < 0 ? 10 : n];
+  return ['Calm', 'Light air', 'Light breeze', 'Gentle breeze', 'Moderate breeze', 'Fresh breeze', 'Strong breeze', 'Near gale', 'Gale', 'Strong gale', 'Storm'][n < 0 ? 10 : n];
 }
-const FORMATO = {
+const FORMAT = {
   wind: v => `${v.toFixed(1)} m/s · ${beaufort(v)}`,
   windDir: v => `${cardinal(v)} ${v.toFixed(0)}°`,
   swell: v => `${v.toFixed(2)} m`,
@@ -1359,213 +1359,213 @@ const FORMATO = {
   chop: v => `${Math.round(v / 1.2 * 100)} %`,
   hour: v => `${String(Math.floor(v) % 24).padStart(2, '0')}:${String(Math.floor((v % 1) * 60)).padStart(2, '0')}`
 };
-function pintarControles() {
-  for (const k in FORMATO) { $(k).value = objetivo[k]; $('o_' + k).textContent = FORMATO[k](objetivo[k]); }
+function paintControls() {
+  for (const k in FORMAT) { $(k).value = goal[k]; $('o_' + k).textContent = FORMAT[k](goal[k]); }
 }
-for (const k in FORMATO) $(k).addEventListener('input', e => {
-  objetivo[k] = +e.target.value;
-  $('o_' + k).textContent = FORMATO[k](objetivo[k]);
-  if (k in PRESETS.brisa) marcarPreset(null);
-  iniciarAudio(); despertar();
+for (const k in FORMAT) $(k).addEventListener('input', e => {
+  goal[k] = +e.target.value;
+  $('o_' + k).textContent = FORMAT[k](goal[k]);
+  if (k in PRESETS.breeze) markPreset(null);
+  startAudio(); wake();
 });
-function marcarPreset(n) { for (const b of $('presets').children) b.classList.toggle('activo', b.dataset.p === n); }
+function markPreset(n) { for (const b of $('presets').children) b.classList.toggle('active', b.dataset.p === n); }
 $('presets').addEventListener('click', e => {
   const n = e.target.closest('button')?.dataset.p;
   if (!n) return;
-  Object.assign(objetivo, PRESETS[n]); marcarPreset(n); pintarControles(); iniciarAudio(); despertar();
+  Object.assign(goal, PRESETS[n]); markPreset(n); paintControls(); startAudio(); wake();
 });
-pintarControles();
+paintControls();
 
-let seguir = true;
-function alternar(boton, valor) { boton.classList.toggle('activo', valor); boton.setAttribute('aria-pressed', valor); }
-$('bPan').onclick = () => { iniciarAudio(); despertar(); echarPan(); };
-$('bCuac').onclick = () => { iniciarAudio(); cuac(); };
-$('bTraer').onclick = () => { iniciarAudio(); rescatar(); };
-$('bSeguir').onclick = () => { seguir = !seguir; alternar($('bSeguir'), seguir); };
-$('bSonido').onclick = () => {
-  conSonido = !conSonido; alternar($('bSonido'), conSonido); $('bSonido').textContent = conSonido ? '🔊' : '🔇';
-  iniciarAudio(); if (maestro) maestro.gain.value = conSonido ? 0.8 : 0;
+let follow = true;
+function toggleBtn(btn, isOn) { btn.classList.toggle('active', isOn); btn.setAttribute('aria-pressed', isOn); }
+$('bBread').onclick = () => { startAudio(); wake(); throwBread(); };
+$('bQuack').onclick = () => { startAudio(); quack(); };
+$('bRescue').onclick = () => { startAudio(); rescue(); };
+$('bFollow').onclick = () => { follow = !follow; toggleBtn($('bFollow'), follow); };
+$('bSound').onclick = () => {
+  soundOn = !soundOn; toggleBtn($('bSound'), soundOn); $('bSound').textContent = soundOn ? '🔊' : '🔇';
+  startAudio(); if (master) master.gain.value = soundOn ? 0.8 : 0;
 };
-const panelEstrecho = matchMedia('(max-width: 720px), (max-height: 520px)').matches;
-function verPanel(v) { $('panel').classList.toggle('oculto', !v); $('panel').inert = !v; $('abrir').setAttribute('aria-expanded', v); }
-$('abrir').onclick = () => verPanel($('panel').classList.contains('oculto'));
-// En escritorio el panel empieza abierto y ocupa la derecha; en móvil, cerrado
-verPanel(!panelEstrecho);
+const narrowPanel = matchMedia('(max-width: 720px), (max-height: 520px)').matches;
+function showPanel(v) { $('panel').classList.toggle('closed', !v); $('panel').inert = !v; $('openBtn').setAttribute('aria-expanded', v); }
+$('openBtn').onclick = () => showPanel($('panel').classList.contains('closed'));
+// On desktop the panel starts open on the right; on mobile it starts closed
+showPanel(!narrowPanel);
 
-$('pista').textContent = TACTIL
-  ? 'Arrastra el pato · Toca el agua · Desliza para girar · Pellizca para acercar'
-  : 'Arrastra el pato · Pasa el cursor por el agua · Haz clic para salpicar · Arrastra para girar · Rueda para acercar';
-setTimeout(() => $('pista').style.opacity = 0, 11000);
+$('hint').textContent = TOUCH
+  ? 'Drag the duck · Tap the water · Swipe to rotate · Pinch to zoom'
+  : 'Drag the duck · Move the cursor over the water · Click to splash · Drag to rotate · Scroll to zoom';
+setTimeout(() => $('hint').style.opacity = 0, 11000);
 
 addEventListener('keydown', e => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
   const t = e.key.toLowerCase();
-  if (t === ' ') { e.preventDefault(); iniciarAudio(); saltar(); }
-  if (t === 'p') { iniciarAudio(); echarPan(); }
-  if (t === 'r') rescatar();
+  if (t === ' ') { e.preventDefault(); startAudio(); jump(); }
+  if (t === 'p') { startAudio(); throwBread(); }
+  if (t === 'r') rescue();
 });
 
-function redimensionar() {
+function onResize() {
   const a = innerWidth / innerHeight;
   camera.aspect = a;
   camera.fov = a < 1 ? clamp(50 + (1 - a) * 30, 50, 68) : 50;
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(innerWidth, innerHeight);
-  matGotas.uniforms.uScale.value = innerHeight * pixelRatio * 0.5 / Math.tan(camera.fov * DEG / 2);
+  dropMat.uniforms.uScale.value = innerHeight * pixelRatio * 0.5 / Math.tan(camera.fov * DEG / 2);
 }
-addEventListener('resize', redimensionar);
-redimensionar();
+addEventListener('resize', onResize);
+onResize();
 
-/* ═════════════ 14. Bucle principal ═════════════ */
-const relojThree = new THREE.Clock();
-let acumRizos = 0, proximoHud = 0, fpsAcum = 0, fpsN = 0, truenoEn = 0;
-const derivaNubes = new THREE.Vector2(), _delta = V3(), _camDer = V3(), _camFr = V3();
+/* ═════════════ 14. Main loop ═════════════ */
+const threeClock = new THREE.Clock();
+let rippleAcc = 0, nextHud = 0, fpsSum = 0, fpsN = 0, thunderAt = 0;
+const cloudDrift = new THREE.Vector2(), _delta = V3(), _camRight = V3(), _camFwd = V3();
 
-function mezclar(dt) {
+function blend(dt) {
   const k = 1 - Math.exp(-dt * 1.1);
-  for (const n of ['wind', 'swell', 'swellLen', 'chop']) mar[n] += (objetivo[n] - mar[n]) * k;
-  for (const n of ['windDir', 'swellDir']) mar[n] = (mar[n] + wrapPi((objetivo[n] - mar[n]) * DEG) / DEG * k + 360) % 360;
-  let dh = objetivo.hour % 24 - mar.hour;
+  for (const n of ['wind', 'swell', 'swellLen', 'chop']) sea[n] += (goal[n] - sea[n]) * k;
+  for (const n of ['windDir', 'swellDir']) sea[n] = (sea[n] + wrapPi((goal[n] - sea[n]) * DEG) / DEG * k + 360) % 360;
+  let dh = goal.hour % 24 - sea.hour;
   dh -= Math.round(dh / 24) * 24;
-  mar.hour = (mar.hour + dh * (1 - Math.exp(-dt * 3)) + 24) % 24;
+  sea.hour = (sea.hour + dh * (1 - Math.exp(-dt * 3)) + 24) % 24;
 }
 
-function fotograma() {
-  const crudo = relojThree.getDelta();
-  const dt = Math.min(crudo, 1 / 30);
-  reloj += dt;
-  U_CIELO.uTime.value = reloj;
+function frame() {
+  const rawDt = threeClock.getDelta();
+  const dt = Math.min(rawDt, 1 / 30);
+  clock += dt;
+  SKY_U.uTime.value = clock;
 
-  mezclar(dt);
-  actualizarEspectro(dt);
-  rafaga = Math.sin(reloj * 0.7) * Math.sin(reloj * 1.9 + 1) * Math.sin(reloj * 0.23 + 2);
+  blend(dt);
+  updateSpectrum(dt);
+  gust = Math.sin(clock * 0.7) * Math.sin(clock * 1.9 + 1) * Math.sin(clock * 0.23 + 2);
 
-  // Relámpagos
-  if (tormenta > 0.75 && Math.random() < dt * 0.11) {
-    rayo = POCO_MOVIMIENTO ? 0.15 : 1; truenoEn = reloj + 0.4 + Math.random() * 1.8;
+  // Lightning
+  if (storm > 0.75 && Math.random() < dt * 0.11) {
+    bolt = REDUCED_MOTION ? 0.15 : 1; thunderAt = clock + 0.4 + Math.random() * 1.8;
   }
-  rayo *= Math.exp(-dt * 6);
-  U_CIELO.uFlash.value = rayo * (0.7 + 0.3 * Math.sin(reloj * 55));
-  if (truenoEn && reloj > truenoEn) { rafagaRuido('lowpass', 170, 0.9, 2.6); truenoEn = 0; }
-  actualizarCielo();
+  bolt *= Math.exp(-dt * 6);
+  SKY_U.uFlash.value = bolt * (0.7 + 0.3 * Math.sin(clock * 55));
+  if (thunderAt && clock > thunderAt) { noiseBurst('lowpass', 170, 0.9, 2.6); thunderAt = 0; }
+  updateSky();
 
-  // Deriva de nubes, microondas y espuma con el viento
-  const wx = Math.sin(mar.windDir * DEG), wz = -Math.cos(mar.windDir * DEG);
-  const av = (0.4 + mar.wind * 0.09) * dt;
-  derivaNubes.x = (derivaNubes.x - wx * av * 0.004) % 1; derivaNubes.y = (derivaNubes.y - wz * av * 0.004) % 1;
-  U_CIELO.uCloudOff.value.copy(derivaNubes);
-  const o1 = U_MAR.uOff1.value, o2 = U_MAR.uOff2.value, of = U_MAR.uFoamOff.value;
-  o1.x = (o1.x + wx * av * 0.115) % 1; o1.y = (o1.y + wz * av * 0.115) % 1;
-  const rx = 0.8 * wx - 0.6 * wz, rz = 0.6 * wx + 0.8 * wz;   // misma rotación que en el shader
-  o2.x = (o2.x + rx * av * 0.25) % 1; o2.y = (o2.y + rz * av * 0.25) % 1;
-  of.x = (of.x + wx * av * 0.03) % 1; of.y = (of.y + wz * av * 0.03) % 1;
-  U_MAR.uDetail.value = 0.09 + mar.wind * 0.022;
-  U_MAR.uRough.value = 0.075 + mar.wind * 0.0055;
-  U_MAR.uFoamThr.value = lerp(0.1, 0.7, smooth(4, 19, mar.wind));
-  U_MAR.uFoamCov.value = smooth(8, 22, mar.wind);
-  U_MAR.uHs.value = W.Hs;
+  // Clouds, micro-waves and foam drift with the wind
+  const wx = Math.sin(sea.windDir * DEG), wz = -Math.cos(sea.windDir * DEG);
+  const adv = (0.4 + sea.wind * 0.09) * dt;
+  cloudDrift.x = (cloudDrift.x - wx * adv * 0.004) % 1; cloudDrift.y = (cloudDrift.y - wz * adv * 0.004) % 1;
+  SKY_U.uCloudOff.value.copy(cloudDrift);
+  const o1 = SEA_U.uOff1.value, o2 = SEA_U.uOff2.value, of = SEA_U.uFoamOff.value;
+  o1.x = (o1.x + wx * adv * 0.115) % 1; o1.y = (o1.y + wz * adv * 0.115) % 1;
+  const rx = 0.8 * wx - 0.6 * wz, rz = 0.6 * wx + 0.8 * wz;   // same rotation as in the shader
+  o2.x = (o2.x + rx * adv * 0.25) % 1; o2.y = (o2.y + rz * adv * 0.25) % 1;
+  of.x = (of.x + wx * adv * 0.03) % 1; of.y = (of.y + wz * adv * 0.03) % 1;
+  SEA_U.uDetail.value = 0.09 + sea.wind * 0.022;
+  SEA_U.uRough.value = 0.075 + sea.wind * 0.0055;
+  SEA_U.uFoamThr.value = lerp(0.1, 0.7, smooth(4, 19, sea.wind));
+  SEA_U.uFoamCov.value = smooth(8, 22, sea.wind);
+  SEA_U.uHs.value = W.Hs;
 
-  // Física: pato y ondas locales
-  actualizarArrastre();
-  personalidad(dt);
-  const pasos = Math.max(1, Math.ceil(dt * 120));
-  for (let i = 0; i < pasos; i++) pasoPato(dt / pasos);
+  // Physics: duck and local waves
+  updateDrag();
+  personality(dt);
+  const steps = Math.max(1, Math.ceil(dt * 120));
+  for (let i = 0; i < steps; i++) stepDuck(dt / steps);
 
-  acumRizos = Math.min(acumRizos + dt, 3 / 60);
-  let hubo = false;
-  while (acumRizos >= 1 / 60) {
-    acumRizos -= 1 / 60; hubo = true;
-    const c = cuerpo;
-    if (c.mojado > 0.04) {
-      // Estela: la huella del casco se desplaza y el balanceo irradia anillos
+  rippleAcc = Math.min(rippleAcc + dt, 3 / 60);
+  let stepped = false;
+  while (rippleAcc >= 1 / 60) {
+    rippleAcc -= 1 / 60; stepped = true;
+    const c = duckBody;
+    if (c.wet > 0.04) {
+      // Wake: the hull footprint moves and rocking radiates rings
       const vx = c.v.x - S0.vx, vz = c.v.z - S0.vz, vel = Math.hypot(vx, vz);
       if (vel > 0.25) {
         const f = Math.min(vel, 5) * 0.005;
-        perturbar(c.p.x + vx / vel * 0.85, c.p.z + vz / vel * 0.85, 0.85, f);
-        perturbar(c.p.x - vx / vel * 0.55, c.p.z - vz / vel * 0.55, 0.85, -f);
-        if (vel > 1) perturbar(c.p.x - vx / vel * 1.3, c.p.z - vz / vel * 1.3, 0.8, Math.min(vel - 1, 4) * 0.025, rF);
+        disturb(c.p.x + vx / vel * 0.85, c.p.z + vz / vel * 0.85, 0.85, f);
+        disturb(c.p.x - vx / vel * 0.55, c.p.z - vz / vel * 0.55, 0.85, -f);
+        if (vel > 1) disturb(c.p.x - vx / vel * 1.3, c.p.z - vz / vel * 1.3, 0.8, Math.min(vel - 1, 4) * 0.025, rF);
       }
-      const bote = clamp(c.v.y - S0.vy, -3, 3);
-      if (Math.abs(bote) > 0.12) perturbar(c.p.x, c.p.z, 1.45, bote * 0.0045);
+      const bounce = clamp(c.v.y - S0.vy, -3, 3);
+      if (Math.abs(bounce) > 0.12) disturb(c.p.x, c.p.z, 1.45, bounce * 0.0045);
     }
-    pasoRizos();
+    stepRipples();
   }
 
-  pato.position.copy(cuerpo.p);
-  pato.quaternion.copy(cuerpo.q);
-  pato.updateMatrixWorld();
+  duck.position.copy(duckBody.p);
+  duck.quaternion.copy(duckBody.q);
+  duck.updateMatrixWorld();
 
-  actualizarMigas(dt);
-  rociones();
-  actualizarGotas(dt);
-  actualizarLluvia(dt);
-  if (hubo) subirRizos();
+  updateCrumbs(dt);
+  spray();
+  updateDrops(dt);
+  updateRain(dt);
+  if (stepped) uploadRipples();
 
-  // Datos del pato para el agua: espuma, sombra y reflejo
-  const frente = SP.frente.set(0, 0, 1).applyQuaternion(cuerpo.q);
-  U_MAR.uDuck.value.set(cuerpo.p.x, cuerpo.p.z, Math.atan2(frente.x, frente.z), clamp(cuerpo.mojado * 2.5, 0, 1));
-  _delta.set(0, 0.02, -0.05); modelo.localToWorld(_delta);
-  U_MAR.uDuckBody.value.set(_delta.x, _delta.y, _delta.z, 0.93);
-  _delta.set(0, CY, CZ); cabeza.localToWorld(_delta);
-  U_MAR.uDuckHead.value.set(_delta.x, _delta.y, _delta.z, 0.64);
-  matGotas.uniforms.uColor.value.copy(U_CIELO.uHorizon.value).lerp(U_CIELO.uCloudLight.value, 0.5).addScalar(0.18);
+  // Duck data for the water: foam, shadow and reflection
+  const fwd = SP.fwd.set(0, 0, 1).applyQuaternion(duckBody.q);
+  SEA_U.uDuck.value.set(duckBody.p.x, duckBody.p.z, Math.atan2(fwd.x, fwd.z), clamp(duckBody.wet * 2.5, 0, 1));
+  _delta.set(0, 0.02, -0.05); model.localToWorld(_delta);
+  SEA_U.uDuckBody.value.set(_delta.x, _delta.y, _delta.z, 0.93);
+  _delta.set(0, CY, CZ); head.localToWorld(_delta);
+  SEA_U.uDuckHead.value.set(_delta.x, _delta.y, _delta.z, 0.64);
+  dropMat.uniforms.uColor.value.copy(SKY_U.uHorizon.value).lerp(SKY_U.uCloudLight.value, 0.5).addScalar(0.18);
 
-  // Cámara
-  if (seguir && !arrastre) {
+  // Camera
+  if (follow && !drag) {
     const k = 1 - Math.exp(-dt * 2.2);
-    _delta.set(cuerpo.p.x, clamp(cuerpo.p.y * 0.7 + 0.45, -2, 4), cuerpo.p.z).sub(controls.target).multiplyScalar(k);
+    _delta.set(duckBody.p.x, clamp(duckBody.p.y * 0.7 + 0.45, -2, 4), duckBody.p.z).sub(controls.target).multiplyScalar(k);
     controls.target.add(_delta); camera.position.add(_delta);
   }
   controls.update();
-  const suelo = alturaOlas(camera.position.x, camera.position.z, 2) + 0.8;
-  if (camera.position.y < suelo) { camera.position.y = suelo; camera.lookAt(controls.target); }
+  const floorY = waveHeight(camera.position.x, camera.position.z, 2) + 0.8;
+  if (camera.position.y < floorY) { camera.position.y = floorY; camera.lookAt(controls.target); }
   camera.updateMatrixWorld();
 
-  // Sonido ambiente
+  // Ambient sound
   if (audio) {
     const t = audio.currentTime;
-    gMar.gain.setTargetAtTime(0.05 + W.Hs * 0.035 + 0.025 * Math.sin(reloj * 0.9) * Math.sin(reloj * 0.37), t, 0.2);
-    fMar.frequency.setTargetAtTime(320 + mar.wind * 45 + 120 * Math.sin(reloj * 0.6), t, 0.3);
-    gViento.gain.setTargetAtTime(Math.pow(mar.wind / 25, 1.7) * 0.22 * (1 + 0.5 * rafaga), t, 0.2);
-    fViento.frequency.setTargetAtTime(450 + mar.wind * 28 + rafaga * 250, t, 0.3);
+    gSea.gain.setTargetAtTime(0.05 + W.Hs * 0.035 + 0.025 * Math.sin(clock * 0.9) * Math.sin(clock * 0.37), t, 0.2);
+    fSea.frequency.setTargetAtTime(320 + sea.wind * 45 + 120 * Math.sin(clock * 0.6), t, 0.3);
+    gWind.gain.setTargetAtTime(Math.pow(sea.wind / 25, 1.7) * 0.22 * (1 + 0.5 * gust), t, 0.2);
+    fWind.frequency.setTargetAtTime(450 + sea.wind * 28 + gust * 250, t, 0.3);
   }
 
-  // Marcador y brújula
-  _camDer.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
-  camera.getWorldDirection(_camFr).setY(0).normalize();
-  const ang = Math.atan2(wx * _camDer.x + wz * _camDer.z, wx * _camFr.x + wz * _camFr.z) / DEG;
-  $('flecha').setAttribute('transform', `rotate(${ang.toFixed(1)})`);
-  if (reloj > proximoHud) {
-    proximoHud = reloj + 0.25;
-    $('datos').textContent = `Viento ${mar.wind.toFixed(1)} m/s · Olas ${W.Hs.toFixed(1)} m`;
-    $('datos2').textContent = comidas ? `🍞 Migas zampadas: ${comidas}` : beaufort(mar.wind);
+  // HUD and compass
+  _camRight.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
+  camera.getWorldDirection(_camFwd).setY(0).normalize();
+  const ang = Math.atan2(wx * _camRight.x + wz * _camRight.z, wx * _camFwd.x + wz * _camFwd.z) / DEG;
+  $('arrow').setAttribute('transform', `rotate(${ang.toFixed(1)})`);
+  if (clock > nextHud) {
+    nextHud = clock + 0.25;
+    $('stats').textContent = `Wind ${sea.wind.toFixed(1)} m/s · Waves ${W.Hs.toFixed(1)} m`;
+    $('stats2').textContent = eaten ? `🍞 Crumbs gobbled: ${eaten}` : beaufort(sea.wind);
   }
 
-  // Reflejos del cielo en el pato, solo cuando el cielo cambia
-  const firma = `${mar.hour.toFixed(1)}|${tormenta.toFixed(1)}`;
-  if (firma !== firmaEnt && reloj > tiempoEnt) { firmaEnt = firma; tiempoEnt = reloj + 0.35; actualizarEntorno(); }
+  // Sky reflections on the duck, only when the sky changes
+  const sig = `${sea.hour.toFixed(1)}|${storm.toFixed(1)}`;
+  if (sig !== envKey && clock > envTime) { envKey = sig; envTime = clock + 0.35; updateEnv(); }
 
   renderer.render(scene, camera);
 
-  // Resolución adaptativa para móviles modestos
-  if (crudo < 0.25) { fpsAcum += crudo; fpsN++; }
+  // Adaptive resolution for modest phones
+  if (rawDt < 0.25) { fpsSum += rawDt; fpsN++; }
   if (fpsN >= 90) {
-    if (fpsAcum / fpsN > 1 / 38 && pixelRatio > 0.85) { pixelRatio = Math.max(0.85, pixelRatio - 0.25); redimensionar(); }
-    fpsAcum = fpsN = 0;
+    if (fpsSum / fpsN > 1 / 38 && pixelRatio > 0.85) { pixelRatio = Math.max(0.85, pixelRatio - 0.25); onResize(); }
+    fpsSum = fpsN = 0;
   }
 }
 
-/* ═════════════ Arranque ═════════════ */
-actualizarEspectro(0);
-actualizarCielo();
-cuerpo.p.y = alturaOlas(0, 0) + 0.45;
-subirRizos();
-renderer.setAnimationLoop(fotograma);
-window.__listo = true;
-$('cargando').style.opacity = 0;
-setTimeout(() => $('cargando').remove(), 700);
-setTimeout(() => decir('¡Cuac! Arrástrame', 3), 900);
+/* ═════════════ Startup ═════════════ */
+updateSpectrum(0);
+updateSky();
+duckBody.p.y = waveHeight(0, 0) + 0.45;
+uploadRipples();
+renderer.setAnimationLoop(frame);
+window.__ready = true;
+$('loading').style.opacity = 0;
+setTimeout(() => $('loading').remove(), 700);
+setTimeout(() => say('Quack! Drag me', 3), 900);
 </script>
 </body>
 </html>

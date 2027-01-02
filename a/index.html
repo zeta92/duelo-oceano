@@ -1,7 +1,7 @@
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Océano · Pato de goma</title>
+<title>Ocean · Rubber duck</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#06121c">
 <link rel="icon" href="data:,">
@@ -42,17 +42,17 @@
 </script>
 </head>
 <body>
-<div id="title">🦆 Océano<small>Gerstner · física de flotación</small></div>
-<div id="hint">Arrastra el pato · toca para que salte · orbita con ratón o dedo</div>
-<div id="panel"><header><span>🌊 Mar</span><button id="bSnd" title="Sonido">🔊</button><button id="bRst">Reiniciar</button><button id="bCol">▾</button></header><div id="body"></div></div>
-<div id="err">No se pudo iniciar WebGL en este dispositivo.</div>
+<div id="title">🦆 Ocean<small>Gerstner · buoyancy physics</small></div>
+<div id="hint">Drag the duck · tap to make it jump · orbit with mouse or finger</div>
+<div id="panel"><header><span>🌊 Sea</span><button id="bSnd" title="Sound">🔊</button><button id="bRst">Reset</button><button id="bCol">▾</button></header><div id="body"></div></div>
+<div id="err">Could not start WebGL on this device.</div>
 
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 /* ------------------------------------------------------------------ */
-/*  Parámetros y olas (compartidos entre shader y física)             */
+/*  Parameters and waves (shared by shader and physics)               */
 /* ------------------------------------------------------------------ */
 const G = 9.81, NW = 6;
 const BASE_L = [64, 33, 18, 9.5, 5.2, 3.0];
@@ -93,7 +93,7 @@ function updateWaves() {
 }
 updateWaves();
 
-/** Altura y velocidad del agua en (x,z) — mismo modelo que el vertex shader */
+/** Water height and velocity at (x,z) — same model as the vertex shader */
 function sample(x, z, t, o) {
   let px = x, pz = z;
   for (let it = 0; it < 3; it++) {
@@ -117,7 +117,7 @@ function sample(x, z, t, o) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Renderer / escena                                                  */
+/*  Renderer / scene                                                   */
 /* ------------------------------------------------------------------ */
 let renderer;
 try {
@@ -137,7 +137,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 4000);
 camera.position.set(9, 2.8, 6);
 
-/* ---------------- Uniforms compartidos cielo/océano ---------------- */
+/* ---------------- Uniforms shared by sky/ocean ---------------- */
 const V3 = THREE.Vector3;
 const skyU = {
   uTime: { value: 0 },
@@ -185,7 +185,7 @@ vec3 skyColor(vec3 d, float disc){
 }
 `;
 
-/* ---------------- Cielo (domo) ---------------- */
+/* ---------------- Sky (dome) ---------------- */
 const skyMatArgs = () => ({
   uniforms: skyU, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
   vertexShader: `varying vec3 vDir; void main(){ vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
@@ -206,7 +206,7 @@ const envDome = new THREE.Mesh(domeGeo, new THREE.ShaderMaterial(skyMatArgs()));
 envDome.scale.setScalar(50);
 envScene.add(envDome);
 
-/* ---------------- Océano ---------------- */
+/* ---------------- Ocean ---------------- */
 function buildOceanGeometry() {
   const N = 320, R = 500;
   const pos = new Float32Array((N + 1) * (N + 1) * 3);
@@ -297,7 +297,7 @@ const oceanMat = new THREE.ShaderMaterial({
       col+=uSunCol*(pow(sp,900.)*60.+pow(sp,70.)*0.35)*step(0.,uSunDir.y+0.05);
       float mp=max(dot(R,uMoonDir),0.);
       col+=uMoonCol*(pow(mp,700.)*30.+pow(mp,60.)*0.3);
-      // espuma
+      // foam
       float fm=smoothstep(uFoamThr,uFoamThr+0.2,vFoam);
       float tex=fbm3(q*2.2+vec2(uTime*0.05));
       float tex2=vnoise(q*7.+uTime*0.2);
@@ -314,7 +314,7 @@ const oceanMat = new THREE.ShaderMaterial({
       float lit=0.12+0.88*uDay;
       vec3 foamCol=vec3(0.9,0.94,1.0)*lit*mix(vec3(1.),uSunCol*1.1+0.1,0.5*uDay);
       col=mix(col,foamCol,foam*0.9);
-      // niebla atmosférica
+      // atmospheric fog
       float fd=length(vWorld.xz-cameraPosition.xz);
       float fog=1.-exp(-pow(fd*0.0055,2.));
       vec3 fdir=normalize(vec3(-V.x,0.,-V.z)+vec3(0.,0.04,0.));
@@ -328,7 +328,7 @@ const ocean = new THREE.Mesh(buildOceanGeometry(), oceanMat);
 ocean.frustumCulled = false;
 scene.add(ocean);
 
-/* ---------------- Luces / entorno ---------------- */
+/* ---------------- Lights / environment ---------------- */
 const sunLight = new THREE.DirectionalLight(0xffffff, 2);
 const moonLight = new THREE.DirectionalLight(0x8fa8ff, 0);
 const hemi = new THREE.HemisphereLight(0xbcd8ff, 0x143040, 0.2);
@@ -372,7 +372,7 @@ function updateSky() {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Modelos: pato de goma y boya                                       */
+/*  Models: rubber duck and buoy                                       */
 /* ------------------------------------------------------------------ */
 function makeDuck() {
   const g = new THREE.Group();
@@ -417,7 +417,7 @@ function makeBuoy() {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Cuerpo rígido flotante                                             */
+/*  Floating rigid body                                                */
 /* ------------------------------------------------------------------ */
 const _S = { h: 0, vx: 0, vz: 0, vy: 0 }, _S2 = { h: 0, vx: 0, vz: 0, vy: 0 };
 const _F = new V3(), _T = new V3(), _w = new V3(), _r = new V3(), _Tb = new V3(), _f = new V3(), _ax = new V3(), _up = new V3();
@@ -469,7 +469,7 @@ class Floater {
         sub += 1 / N;
       }
     }
-    // pendiente de la superficie → empuje ladera abajo
+    // surface slope → downhill push
     sample(this.pos.x, this.pos.z, t, _S); const h0 = _S.h; this.lastH = h0;
     sample(this.pos.x + 0.5, this.pos.z, t, _S); const gx = (_S.h - h0) / 0.5;
     sample(this.pos.x, this.pos.z + 0.5, t, _S); const gz = (_S.h - h0) / 0.5;
@@ -496,7 +496,7 @@ class Floater {
     }
     F.add(this.extra); this.extra.set(0, 0, 0);
 
-    // orientación: mirar hacia donde avanza + enderezado de pato (lastre)
+    // orientation: face the direction of travel + duck righting (ballast)
     const wet = sub > 0.2 || this.grabbed;
     if (this.face && wet) {
       const sp = Math.hypot(this.vel.x, this.vel.z);
@@ -510,12 +510,12 @@ class Floater {
     }
     if (this.face) {
       _up.set(0, 1, 0).applyQuaternion(q);
-      Tq.x += (_up.y * 0 + (_up.z * 0 - 0)); // (placeholder neutro)
-      Tq.x += this.I[0] * 6 * (_up.z * 1);   // par recuperador: up × (0,1,0)
+      Tq.x += (_up.y * 0 + (_up.z * 0 - 0)); // (no-op placeholder)
+      Tq.x += this.I[0] * 6 * (_up.z * 1);   // righting torque: up × (0,1,0)
       Tq.z -= this.I[2] * 6 * (_up.x * 1);
     }
 
-    // ángulo (cuerpo)
+    // angle (body frame)
     _Tb.copy(Tq).applyQuaternion(_qi.copy(q).invert());
     const I = this.I, wb = this.wb;
     const gxx = wb.y * I[2] * wb.z - wb.z * I[1] * wb.y;
@@ -576,7 +576,7 @@ for (const f of floaters) scene.add(f.obj);
 const pickables = floaters.filter(f => f.grabbable).map(f => f.hitbox);
 
 /* ------------------------------------------------------------------ */
-/*  Partículas de salpicadura                                          */
+/*  Splash particles                                                   */
 /* ------------------------------------------------------------------ */
 const NP = 500;
 const pPos = new Float32Array(NP * 3).fill(-999), pVel = new Float32Array(NP * 3), pLife = new Float32Array(NP);
@@ -618,7 +618,7 @@ function updateParticles(dt) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Audio (opcional, tras primer gesto)                                */
+/*  Audio (optional, after first gesture)                              */
 /* ------------------------------------------------------------------ */
 let actx = null, master = null, seaGain = null, seaLP = null, muted = false;
 function initAudio() {
@@ -659,7 +659,7 @@ function quack(p = 1) {
 addEventListener('pointerdown', initAudio, { once: false, passive: true });
 
 /* ------------------------------------------------------------------ */
-/*  Interacción: arrastrar / hover / click (ANTES de OrbitControls)    */
+/*  Interaction: drag / hover / click (BEFORE OrbitControls)           */
 /* ------------------------------------------------------------------ */
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new V3(0, 1, 0), 0), _hit = new V3();
 let drag = null, hovered = null, controls;
@@ -722,16 +722,16 @@ controls.target.set(0, 0.3, 0);
 controls.update();
 
 /* ------------------------------------------------------------------ */
-/*  Interfaz                                                           */
+/*  Interface                                                          */
 /* ------------------------------------------------------------------ */
 const pct = v => Math.round(v * 100) + '%';
 const UI = [
-  { k: 'wind', label: 'Fuerza del viento', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 40) + ' nudos' },
-  { k: 'height', label: 'Altura del oleaje', min: 0.1, max: 2.5, step: 0.01, fmt: v => pct(v) },
-  { k: 'chop', label: 'Picos / rizado', min: 0, max: 1, step: 0.01, fmt: pct },
-  { k: 'dir', label: 'Dirección del viento', min: 0, max: 360, step: 1, fmt: v => Math.round(v) + '°' },
-  { k: 'hour', label: 'Hora del día', min: 0, max: 24, step: 0.05, fmt: v => String(Math.floor(v) % 24).padStart(2, '0') + ':' + String(Math.floor((v % 1) * 60)).padStart(2, '0') },
-  { k: 'foam', label: 'Espuma', min: 0, max: 1, step: 0.01, fmt: pct }
+  { k: 'wind', label: 'Wind strength', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 40) + ' knots' },
+  { k: 'height', label: 'Wave height', min: 0.1, max: 2.5, step: 0.01, fmt: v => pct(v) },
+  { k: 'chop', label: 'Peaks / chop', min: 0, max: 1, step: 0.01, fmt: pct },
+  { k: 'dir', label: 'Wind direction', min: 0, max: 360, step: 1, fmt: v => Math.round(v) + '°' },
+  { k: 'hour', label: 'Time of day', min: 0, max: 24, step: 0.05, fmt: v => String(Math.floor(v) % 24).padStart(2, '0') + ':' + String(Math.floor((v % 1) * 60)).padStart(2, '0') },
+  { k: 'foam', label: 'Foam', min: 0, max: 1, step: 0.01, fmt: pct }
 ];
 const body = document.getElementById('body'), inputs = {}, outs = {};
 for (const u of UI) {
@@ -761,7 +761,7 @@ function hintHide() { if (!hintGone) { hintGone = true; hint.style.opacity = 0; 
 setTimeout(hintHide, 12000);
 
 /* ------------------------------------------------------------------ */
-/*  Bucle principal                                                    */
+/*  Main loop                                                          */
 /* ------------------------------------------------------------------ */
 let simT = 0, last = performance.now();
 const camDelta = new V3(), newTarget = new V3();
@@ -779,14 +779,14 @@ function frame(now) {
   oceanU.uSumKB.value = waveMisc.sumKB; oceanU.uHeightNorm.value = waveMisc.hNorm;
   oceanU.uFoamThr.value = waveMisc.foamThr; oceanU.uWind.value = P.wind;
 
-  // objetivo del arrastre
+  // drag target
   if (drag) {
     ray.setFromCamera(ndc, camera);
     plane.set(_up.set(0, 1, 0), -(drag.f.lastH + 0.15));
     if (ray.ray.intersectPlane(plane, _hit) && _hit.distanceTo(camera.position) < 150) drag.f.grabTarget.copy(_hit);
   }
 
-  // física con subpasos
+  // physics with substeps
   const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n;
   for (let s = 0; s < n; s++) {
     for (let i = 0; i < floaters.length; i++) for (let j = i + 1; j < floaters.length; j++) {
@@ -810,7 +810,7 @@ function frame(now) {
   lamp2.emissiveIntensity = 0.3 + Math.max(0, Math.sin(simT * 3 + 2)) * 2.5 * night;
   updateParticles(dt);
 
-  // cámara sigue suavemente al pato (salvo al arrastrar)
+  // camera smoothly follows the duck (except while dragging)
   if (!drag) {
     const fx = 1 - Math.exp(-dt * 2.5), fy = 1 - Math.exp(-dt * 2);
     smoothY += (mainDuck.pos.y * 0.35 - smoothY) * fy;
